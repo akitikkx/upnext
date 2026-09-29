@@ -22,6 +22,11 @@
 package com.theupnextapp.domain
 
 data class TraktUserList(
-    val traktId: Int?,
-    val slug: String?,
+    val traktId: Int? = null,
+    val slug: String? = null,
+    val name: String = "",
+    val description: String? = null,
+    val itemCount: Int = 0,
+    val updatedAt: String? = null,
+    val likes: Int = 0,
 )

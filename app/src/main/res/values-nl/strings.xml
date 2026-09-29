@@ -150,5 +150,6 @@
     <string name="nav_title_settings">Instellingen</string>
     <string name="nav_title_account">Account</string>
     <string name="search_clear_query_description">Zoekopdracht wissen</string>
+    <string name="trakt_custom_list_default_description">Series in deze aangepaste Trakt-lijst.</string>
 
 </resources>

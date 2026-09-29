@@ -150,5 +150,6 @@
     <string name="nav_title_settings">Paramètres</string>
     <string name="nav_title_account">Compte</string>
     <string name="search_clear_query_description">Effacer la recherche</string>
+    <string name="trakt_custom_list_default_description">Séries dans cette liste personnalisée Trakt.</string>
 
 </resources>

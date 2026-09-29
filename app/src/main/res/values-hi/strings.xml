@@ -150,5 +150,6 @@
     <string name="nav_title_settings">सेटिंग्स</string>
     <string name="nav_title_account">खाता</string>
     <string name="search_clear_query_description">खोज क्वेरी साफ़ करें</string>
+    <string name="trakt_custom_list_default_description">इस कस्टम Trakt सूची में मौजूद शो।</string>
 
 </resources>
