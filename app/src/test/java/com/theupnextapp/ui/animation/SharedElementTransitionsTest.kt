@@ -13,6 +13,7 @@
 package com.theupnextapp.ui.animation
 
 import android.app.Application
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
@@ -147,6 +148,60 @@ class SharedElementTransitionsTest {
 
         composeTestRule
             .onNodeWithTag("scoped_box")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun sharedElementIfAvailable_withLocalAnimatedVisibilityScope_rendersSuccessfully() {
+        composeTestRule.setContent {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    AnimatedVisibility(visible = true) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(100.dp)
+                                        .sharedElementIfAvailable(key = "pane_shared_element_key")
+                                        .testTag("pane_element_box"),
+                            ) {
+                                Text(text = "Pane Element Content")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("pane_element_box")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun sharedBoundsIfAvailable_withLocalAnimatedVisibilityScope_rendersSuccessfully() {
+        composeTestRule.setContent {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    AnimatedVisibility(visible = true) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(100.dp)
+                                        .sharedBoundsIfAvailable(key = "pane_shared_bounds_key")
+                                        .testTag("pane_bounds_box"),
+                            ) {
+                                Text(text = "Pane Bounds Content")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("pane_bounds_box")
             .assertIsDisplayed()
     }
 }
