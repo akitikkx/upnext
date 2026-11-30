@@ -87,6 +87,7 @@ import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 import com.theupnextapp.domain.ShowSeasonEpisode
 import com.theupnextapp.domain.ShowSeasonEpisodesArg
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.sharedElementIfAvailable
 import org.jsoup.Jsoup
 
 @ExperimentalMaterial3Api
@@ -221,6 +222,7 @@ fun ShowSeasonEpisodes(
                                 .height(260.dp),
                     ) {
                         showImageUrl?.let { url ->
+                            val seasonHeroKey = "season_hero_$seasonNumber"
                             Image(
                                 painter =
                                     rememberAsyncImagePainter(
@@ -232,7 +234,10 @@ fun ShowSeasonEpisodes(
                                 contentDescription = showTitle,
                                 contentScale = ContentScale.Crop,
                                 alignment = Alignment.TopCenter,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .sharedElementIfAvailable(key = seasonHeroKey),
                             )
                         }
                         Box(
@@ -365,12 +370,14 @@ fun ShowSeasonEpisodeCard(
             horizontalAlignment = Alignment.Start,
         ) {
             item.originalImageUrl?.let { url ->
+                val episodeKey = "episode_hero_s${item.season}_e${item.number}"
                 PosterImage(
                     url = url,
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(dimensionResource(id = R.dimen.show_season_episode_poster_height)),
+                            .height(dimensionResource(id = R.dimen.show_season_episode_poster_height))
+                            .sharedElementIfAvailable(key = episodeKey),
                 )
             }
 
