@@ -33,6 +33,10 @@ appId: com.theupnextapp
 
 # 6. Return to Dashboard via back navigation
 - back
+- scrollUntilVisible:
+    element:
+      text: "My Upnext"
+    direction: UP
 - assertVisible: "My Upnext"
 
 # 7. Navigate to Settings / Account
