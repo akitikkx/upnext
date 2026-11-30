@@ -12,6 +12,7 @@
 
 package com.theupnextapp.ui.animation
 
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -28,6 +29,8 @@ import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 
+val LocalAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 val DefaultSharedElementSpring: BoundsTransform =
     BoundsTransform { _, _ ->
@@ -40,7 +43,8 @@ val DefaultSharedElementSpring: BoundsTransform =
 
 /**
  * Applies a shared element transition when both [LocalSharedTransitionScope] and
- * [LocalNavAnimatedContentScope] are present and [LocalReducedMotion] is false.
+ * a valid [AnimatedVisibilityScope] (either [LocalNavAnimatedContentScope] or
+ * [LocalAnimatedVisibilityScope]) are present and [LocalReducedMotion] is false.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -53,7 +57,9 @@ fun Modifier.sharedElementIfAvailable(
 
     val sharedTransitionScope = LocalSharedTransitionScope.current ?: return this
     val animatedVisibilityScope =
-        runCatching { LocalNavAnimatedContentScope.current }.getOrNull() ?: return this
+        runCatching { LocalNavAnimatedContentScope.current }.getOrNull()
+            ?: LocalAnimatedVisibilityScope.current
+            ?: return this
 
     return with(sharedTransitionScope) {
         this@sharedElementIfAvailable.sharedElement(
@@ -66,7 +72,8 @@ fun Modifier.sharedElementIfAvailable(
 
 /**
  * Applies a shared bounds transition when both [LocalSharedTransitionScope] and
- * [LocalNavAnimatedContentScope] are present and [LocalReducedMotion] is false.
+ * a valid [AnimatedVisibilityScope] (either [LocalNavAnimatedContentScope] or
+ * [LocalAnimatedVisibilityScope]) are present and [LocalReducedMotion] is false.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -79,7 +86,9 @@ fun Modifier.sharedBoundsIfAvailable(
 
     val sharedTransitionScope = LocalSharedTransitionScope.current ?: return this
     val animatedVisibilityScope =
-        runCatching { LocalNavAnimatedContentScope.current }.getOrNull() ?: return this
+        runCatching { LocalNavAnimatedContentScope.current }.getOrNull()
+            ?: LocalAnimatedVisibilityScope.current
+            ?: return this
 
     return with(sharedTransitionScope) {
         this@sharedBoundsIfAvailable.sharedBounds(

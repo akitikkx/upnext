@@ -78,6 +78,7 @@ import com.theupnextapp.core.designsystem.ui.widgets.ListPosterCard
 import com.theupnextapp.core.designsystem.ui.widgets.UpNextEpisodeCard
 import com.theupnextapp.core.designsystem.ui.widgets.UpNextLandscapeCard
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.sharedElementIfAvailable
 import com.theupnextapp.ui.components.EmptyState
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -227,7 +228,10 @@ fun DashboardScreen(
                                                     .build(),
                                             contentDescription = show.name,
                                             contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .sharedElementIfAvailable(key = "show_hero_${show.showId}"),
                                         )
                                         Box(
                                             modifier =
@@ -325,7 +329,16 @@ fun DashboardScreen(
                                 ListPosterCard(
                                     itemName = show.title,
                                     itemUrl = show.originalImageUrl ?: show.mediumImageUrl,
-                                    modifier = Modifier.testTag("anticipated_show_card"),
+                                    modifier =
+                                        Modifier
+                                            .testTag("anticipated_show_card")
+                                            .then(
+                                                if (show.tvMazeID != null) {
+                                                    Modifier.sharedElementIfAvailable(key = "show_hero_${show.tvMazeID}")
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
                                     onClick = {
                                         val direction =
                                             Destinations.ShowDetail(
@@ -539,7 +552,17 @@ fun DashboardScreen(
                                     episodeInfo = episodeInfoText,
                                     airDateRibbon = airDateTxt,
                                     imageUrl = imageUrl,
-                                    modifier = Modifier.fillMaxWidth().testTag("airing_soon_card_$page"),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .testTag("airing_soon_card_$page")
+                                            .then(
+                                                if (tvmazeId != null) {
+                                                    Modifier.sharedElementIfAvailable(key = "show_hero_$tvmazeId")
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
                                     onCardClick = {
                                         val direction =
                                             Destinations.ShowDetail(
@@ -780,7 +803,16 @@ fun DashboardScreen(
                                                     .build(),
                                             contentDescription = show.title ?: stringResource(id = R.string.dashboard_show_poster_desc),
                                             contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .then(
+                                                        if (tvmazeId != null) {
+                                                            Modifier.sharedElementIfAvailable(key = "show_hero_$tvmazeId")
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    ),
                                         )
                                         Box(
                                             modifier =
@@ -833,7 +865,16 @@ fun DashboardScreen(
                             ListPosterCard(
                                 itemName = show.title,
                                 itemUrl = imageUrl,
-                                modifier = Modifier.testTag("regional_trending_show_card"),
+                                modifier =
+                                    Modifier
+                                        .testTag("regional_trending_show_card")
+                                        .then(
+                                            if (tvmazeId != null) {
+                                                Modifier.sharedElementIfAvailable(key = "show_hero_$tvmazeId")
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
                                 onClick = {
                                     val direction =
                                         Destinations.ShowDetail(

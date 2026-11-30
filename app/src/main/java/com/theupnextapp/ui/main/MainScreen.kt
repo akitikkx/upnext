@@ -16,6 +16,8 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
@@ -40,6 +43,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
@@ -59,6 +63,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.theupnextapp.R
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.navigation.DestinationsNavSaver
+import com.theupnextapp.ui.animation.LocalAnimatedVisibilityScope
+import com.theupnextapp.ui.animation.LocalSharedTransitionScope
 import com.theupnextapp.ui.dashboard.DashboardScreen
 import com.theupnextapp.ui.explore.ExploreScreen
 import com.theupnextapp.ui.navigation.AppNavigation
@@ -72,6 +78,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 @OptIn(
     ExperimentalMaterial3AdaptiveApi::class,
     ExperimentalAnimationApi::class,
+    ExperimentalSharedTransitionApi::class,
     ExperimentalFoundationApi::class,
     ExperimentalComposeUiApi::class,
     ExperimentalMaterial3Api::class,
@@ -218,66 +225,53 @@ fun MainScreen(
             }
         },
     ) {
-        NavigableListDetailPaneScaffold(
+        SharedTransitionLayout(
             modifier = Modifier.fillMaxSize(),
-            navigator = listDetailNavigator,
-            listPane = {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
-                    topBar = {
-                        TopAppBar(
-                            title = { Text(stringResource(currentListSection.label)) },
-                            actions = {
-                                IconButton(
-                                    onClick = {
-                                        backStack.add(Destinations.Settings)
-                                    },
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Settings,
-                                        contentDescription = stringResource(R.string.title_settings),
+        ) {
+            CompositionLocalProvider(
+                LocalSharedTransitionScope provides this,
+            ) {
+                NavigableListDetailPaneScaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    navigator = listDetailNavigator,
+                    listPane = {
+                        AnimatedPane {
+                            CompositionLocalProvider(
+                                LocalAnimatedVisibilityScope provides (if (scaffoldDirective.maxHorizontalPartitions == 1) this else null),
+                            ) {
+                                ListPaneContent(
+                                    currentListSection = currentListSection,
+                                    onNavigate = { backStack.add(it) },
+                                    onSettingsClick = { backStack.add(Destinations.Settings) },
+                                    onBackToDashboard = { currentListSection = NavigationDestination.Dashboard },
+                                )
+                            }
+                        }
+                    },
+                    detailPane = {
+                        AnimatedPane {
+                            CompositionLocalProvider(
+                                LocalAnimatedVisibilityScope provides this,
+                            ) {
+                                windowSizeClass?.let {
+                                    AppNavigation(
+                                        backStack = backStack,
+                                        onBack = {
+                                            if (backStack.size > 1) {
+                                                backStack.removeAt(backStack.lastIndex)
+                                            } else {
+                                                backStack.clear()
+                                                backStack.add(Destinations.EmptyDetail)
+                                            }
+                                        },
                                     )
                                 }
-                            },
-                        )
-                    }
-                ) { innerPadding ->
-                    when (currentListSection) {
-                        NavigationDestination.Dashboard -> DashboardScreen(onNavigate = { backStack.add(it) }, contentPadding = innerPadding)
-                        NavigationDestination.WatchHistory ->
-                            WatchHistoryScreen(
-                                onNavigate = { backStack.add(it) },
-                                onBack = { currentListSection = NavigationDestination.Dashboard },
-                                contentPadding = innerPadding,
-                            )
-                        NavigationDestination.Schedule -> ScheduleScreen(onNavigate = { backStack.add(it) }, contentPadding = innerPadding)
-                        NavigationDestination.SearchScreen -> SearchScreen(onNavigate = { backStack.add(it) }, contentPadding = innerPadding)
-                        NavigationDestination.Explore -> ExploreScreen(onNavigate = { backStack.add(it) }, contentPadding = innerPadding)
-                        NavigationDestination.TraktAccount ->
-                            TraktAccountScreen(
-                                onNavigate = { backStack.add(it) },
-                                code = null, // Code handled by LaunchedEffect below
-                                contentPadding = innerPadding,
-                            )
-                    }
-                }
-            },
-            detailPane = {
-                windowSizeClass?.let { windowSizeClass ->
-                    AppNavigation(
-                        backStack = backStack,
-                        onBack = {
-                            if (backStack.size > 1) {
-                                backStack.removeAt(backStack.lastIndex)
-                            } else {
-                                backStack.clear()
-                                backStack.add(Destinations.EmptyDetail)
                             }
-                        },
-                    )
-                }
-            },
-        )
+                        }
+                    },
+                )
+            }
+        }
     }
 
     // Trakt OAuth handling
@@ -293,6 +287,70 @@ fun MainScreen(
 
             backStack.clear()
             backStack.add(Destinations.EmptyDetail)
+        }
+    }
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3WindowSizeClassApi::class,
+    ExperimentalComposeUiApi::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalAnimationApi::class,
+    ExperimentalCoroutinesApi::class,
+)
+@Composable
+private fun ListPaneContent(
+    currentListSection: NavigationDestination,
+    onNavigate: (Destinations) -> Unit,
+    onSettingsClick: () -> Unit,
+    onBackToDashboard: () -> Unit,
+) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(currentListSection.label)) },
+                actions = {
+                    IconButton(
+                        onClick = onSettingsClick,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.title_settings),
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        when (currentListSection) {
+            NavigationDestination.Dashboard -> DashboardScreen(
+                onNavigate = onNavigate,
+                contentPadding = innerPadding,
+            )
+            NavigationDestination.WatchHistory -> WatchHistoryScreen(
+                onNavigate = onNavigate,
+                onBack = onBackToDashboard,
+                contentPadding = innerPadding,
+            )
+            NavigationDestination.Schedule -> ScheduleScreen(
+                onNavigate = onNavigate,
+                contentPadding = innerPadding,
+            )
+            NavigationDestination.SearchScreen -> SearchScreen(
+                onNavigate = onNavigate,
+                contentPadding = innerPadding,
+            )
+            NavigationDestination.Explore -> ExploreScreen(
+                onNavigate = onNavigate,
+                contentPadding = innerPadding,
+            )
+            NavigationDestination.TraktAccount -> TraktAccountScreen(
+                onNavigate = onNavigate,
+                code = null,
+                contentPadding = innerPadding,
+            )
         }
     }
 }
