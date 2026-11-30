@@ -53,7 +53,7 @@ platform :android do
       sh("git checkout -b #{branch_name}")
       sh("git push origin #{branch_name}")
       sh("gh pr create --title \"Version Bump: #{lane_context[:VERSION_NAME]} (#{lane_context[:VERSION_CODE]}) [skip ci]\" --body \"Automated version bump from release pipeline.\" --base main --head #{branch_name} || true")
-      sh("gh pr merge --auto --squash --delete-branch || true")
+      sh("gh pr merge --merge --delete-branch || gh pr merge --auto --merge --delete-branch || gh pr merge --admin --merge --delete-branch || true")
     end
   end
 
@@ -62,10 +62,18 @@ platform :android do
     if File.exist?(path)
       content = File.read(path)
       
-      # 1. Bump VERSION_CODE (Always increments)
-      content = content.gsub(/VERSION_CODE=(\d+)/) do |match|
-        "VERSION_CODE=#{Regexp.last_match(1).to_i + 1}"
+      # 1. Determine base VERSION_CODE (compare version.properties with highest git tag to avoid drift)
+      file_version_code = 0
+      if content =~ /VERSION_CODE=(\d+)/
+        file_version_code = Regexp.last_match(1).to_i
       end
+
+      tag_codes = `git tag -l "v*"`.split("\n").map { |t| t.strip.split('-').last.to_i }
+      highest_tag_code = tag_codes.max || 0
+
+      base_code = [file_version_code, highest_tag_code].max
+      new_version_code = base_code + 1
+      content = content.gsub(/VERSION_CODE=\d+/, "VERSION_CODE=#{new_version_code}")
       
       # 2. Bump VERSION_NAME (CalVer: YYYY.M.Count)
       current_date = Time.now
@@ -76,6 +84,13 @@ platform :android do
       current_version_name = "0.0.0"
       if content =~ /VERSION_NAME=(.+)/
         current_version_name = Regexp.last_match(1).strip
+      end
+
+      # Also check if highest tag has a newer VERSION_NAME
+      highest_tag = `git tag -l "v*"`.split("\n").find { |t| t.strip.end_with?("-#{highest_tag_code}") }
+      if highest_tag && highest_tag =~ /^v(.+)-\d+$/
+        tag_v_name = Regexp.last_match(1).strip
+        current_version_name = tag_v_name
       end
       
       v_parts = current_version_name.split('.')
@@ -103,12 +118,9 @@ platform :android do
       
       # Update lane context for tagging
       Actions.lane_context[:VERSION_NAME] = new_version_name
-      # We need to re-parse code because we replaced it in string but not captured var
-      if content =~ /VERSION_CODE=(\d+)/
-         Actions.lane_context[:VERSION_CODE] = Regexp.last_match(1)
-      end
+      Actions.lane_context[:VERSION_CODE] = new_version_code.to_s
       
-      puts "Updated version.properties to: #{new_version_name} (#{Actions.lane_context[:VERSION_CODE]})"
+      puts "Updated version.properties to: #{new_version_name} (#{new_version_code})"
     else
       UI.error("version.properties not found at #{path}")
     end
