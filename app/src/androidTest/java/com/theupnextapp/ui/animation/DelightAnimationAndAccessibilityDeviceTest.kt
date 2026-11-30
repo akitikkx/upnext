@@ -12,20 +12,29 @@
 
 package com.theupnextapp.ui.animation
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.theupnextapp.core.designsystem.ui.components.AnimatedWatchedToggleButton
 import com.theupnextapp.core.designsystem.ui.components.AnimatedWatchlistIconButton
 import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.core.designsystem.ui.widgets.UpNextEpisodeCard
 import com.theupnextapp.domain.ShowSeason
+import com.theupnextapp.ui.episodeDetail.EpisodeBackdrop
 import com.theupnextapp.ui.episodeDetail.EpisodeTraktActions
 import com.theupnextapp.ui.search.SearchInputField
 import com.theupnextapp.ui.showSeasons.ShowSeasonCard
@@ -208,5 +217,42 @@ class DelightAnimationAndAccessibilityDeviceTest {
             .performClick()
 
         assertTrue("Episode toggle watched button should trigger callback on device", toggled)
+    }
+
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    @Test
+    fun sharedElementTransitions_onDevice_rendersGracefully() {
+        composeTestRule.setContent {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(100.dp)
+                                .sharedElementIfAvailable(key = "on_device_shared_key")
+                                .testTag("device_shared_box"),
+                    ) {
+                        Text(text = "Device Shared Element")
+                    }
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNodeWithTag("device_shared_box")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun episodeBackdrop_onDevice_rendersGracefullyWithKey() {
+        composeTestRule.setContent {
+            EpisodeBackdrop(
+                backdropUrl = "https://example.com/backdrop.jpg",
+                episodeKey = "episode_hero_s1_e1",
+            )
+        }
+
+        composeTestRule.waitForIdle()
     }
 }

@@ -90,6 +90,7 @@ import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 import com.theupnextapp.domain.ShowDetailArg
 import com.theupnextapp.domain.ShowSeason
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.sharedElementIfAvailable
 
 @ExperimentalMaterial3Api
 @Composable
@@ -116,6 +117,7 @@ fun ShowSeasonsScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 showSeasonsList.value?.let {
                     ShowSeasons(
+                        showId = showDetailArg.showId,
                         showTitle = showDetailArg.showTitle,
                         showBackgroundUrl = showDetailArg.showBackgroundUrl ?: showDetailArg.showImageUrl,
                         list = it,
@@ -166,6 +168,7 @@ fun ShowSeasonsScreen(
 @ExperimentalMaterial3Api
 @Composable
 fun ShowSeasons(
+    showId: String? = null,
     showTitle: String? = null,
     showBackgroundUrl: String? = null,
     list: List<ShowSeason>,
@@ -208,7 +211,16 @@ fun ShowSeasons(
                             contentDescription = showTitle ?: "Show background backdrop",
                             contentScale = ContentScale.Crop,
                             alignment = Alignment.TopCenter,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .then(
+                                        if (!showId.isNullOrEmpty()) {
+                                            Modifier.sharedElementIfAvailable(key = "show_hero_$showId")
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                         )
                     }
                     Box(
@@ -317,6 +329,7 @@ fun ShowSeasonCard(
         ) {
             val imageUrl = item.originalImageUrl ?: fallbackImageUrl
             imageUrl?.let { url ->
+                val seasonKey = item.seasonNumber?.toString() ?: item.id?.takeIf { it > 0 }?.toString()
                 PosterImage(
                     url = url,
                     modifier =
@@ -324,7 +337,14 @@ fun ShowSeasonCard(
                             .padding(8.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .width(dimensionResource(id = R.dimen.compose_search_poster_width))
-                            .height(dimensionResource(id = R.dimen.compose_search_poster_height)),
+                            .height(dimensionResource(id = R.dimen.compose_search_poster_height))
+                            .then(
+                                if (seasonKey != null) {
+                                    Modifier.sharedElementIfAvailable(key = "season_hero_$seasonKey")
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     alignment = Alignment.TopCenter,
                 )
             }

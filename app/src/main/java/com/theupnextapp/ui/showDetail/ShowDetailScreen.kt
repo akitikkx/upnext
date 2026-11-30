@@ -115,6 +115,7 @@ import com.theupnextapp.domain.TraktRelatedShows
 import com.theupnextapp.domain.TraktShowRating
 import com.theupnextapp.domain.TraktShowStats
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.sharedElementIfAvailable
 import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
@@ -552,13 +553,21 @@ private fun ExpandedDetailArea(
                     if (posterUrl != null) {
                         PosterImage(
                             url = posterUrl,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(
-                                    RoundedCornerShape(
-                                        bottomEnd = 24.dp, topEnd = 24.dp
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .clip(
+                                        RoundedCornerShape(
+                                            bottomEnd = 24.dp, topEnd = 24.dp,
+                                        ),
                                     )
-                                )
+                                    .then(
+                                        if (!showDetailArgs.showId.isNullOrEmpty()) {
+                                            Modifier.sharedElementIfAvailable(key = "show_hero_${showDetailArgs.showId}")
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                         )
                     }
 

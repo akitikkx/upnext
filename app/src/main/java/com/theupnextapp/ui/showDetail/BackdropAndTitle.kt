@@ -44,6 +44,7 @@ import com.theupnextapp.core.designsystem.ui.components.PosterImage
 import com.theupnextapp.core.designsystem.ui.getWindowSizeClass
 import com.theupnextapp.domain.ShowDetailArg
 import com.theupnextapp.domain.ShowDetailSummary
+import com.theupnextapp.ui.animation.sharedElementIfAvailable
 import com.theupnextapp.ui.showDetail.BackdropAndTitleConfig.backdropHeight
 
 @ExperimentalMaterial3WindowSizeClassApi
@@ -60,12 +61,21 @@ fun BackdropAndTitle(
             ?: showDetailArgs?.showBackgroundUrl?.takeIf { it.isNotEmpty() }
             ?: showDetailArgs?.showImageUrl?.takeIf { it.isNotEmpty() }
 
+    val showId = showDetailArgs?.showId ?: showSummary?.id?.toString()
+    val heroKey = showId?.let { "show_hero_$it" }
+
     Box {
         imageUrl?.let {
             PosterImage(
                 url = it,
                 height = backdropHeight,
                 alignment = Alignment.TopCenter,
+                modifier =
+                    if (heroKey != null) {
+                        Modifier.sharedElementIfAvailable(key = heroKey)
+                    } else {
+                        Modifier
+                    },
             )
         }
 

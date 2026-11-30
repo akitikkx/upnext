@@ -148,7 +148,16 @@ fun EpisodeDetailScreen(
                     .padding(bottom = paddingValues.calculateBottomPadding()),
         ) {
             val backdropUrl = episodeDetailArg?.episodeImageUrl ?: episodeDetailArg?.showBackgroundUrl ?: episodeDetailArg?.showImageUrl
-            EpisodeBackdrop(backdropUrl = backdropUrl)
+            val episodeKey =
+                if (episodeDetailArg != null) {
+                    "episode_hero_s${episodeDetailArg.seasonNumber}_e${episodeDetailArg.episodeNumber}"
+                } else {
+                    null
+                }
+            EpisodeBackdrop(
+                backdropUrl = backdropUrl,
+                episodeKey = episodeKey,
+            )
 
             Box(
                 modifier =
@@ -388,41 +397,6 @@ fun PersonPlaceholderRow(title: String) {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun EpisodeBackdrop(backdropUrl: String?) {
-    if (!backdropUrl.isNullOrEmpty()) {
-        AsyncImage(
-            model =
-                ImageRequest.Builder(LocalContext.current)
-                    .data(backdropUrl)
-                    .crossfade(true)
-                    .build(),
-            contentDescription = stringResource(id = R.string.episode_detail_show_backdrop),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(350.dp),
-            contentScale = ContentScale.Crop,
-        )
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(350.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors =
-                                listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.background,
-                                ),
-                            startY = 100f,
-                        ),
-                    ),
-        )
     }
 }
 
