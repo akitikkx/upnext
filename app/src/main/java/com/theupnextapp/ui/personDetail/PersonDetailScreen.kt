@@ -55,7 +55,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,15 +87,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.theupnextapp.R
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.domain.PersonDetailArg
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.network.models.tmdb.NetworkTmdbPersonProfile
 import com.theupnextapp.network.models.trakt.NetworkTraktPersonResponse
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.theupnextapp.ui.personDetail.PersonDetailViewModel.PersonCreditUiModel
+import com.valentinilk.shimmer.shimmer
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -134,6 +137,7 @@ fun PersonDetailScreen(
         navigateToShowDetail?.let {
             onNavigate(
                 Destinations.ShowDetail(
+                    source = it.source,
                     showId = it.showId,
                     showTitle = it.showTitle,
                     showImageUrl = it.showImageUrl,
@@ -182,22 +186,24 @@ fun PersonDetailScreen(
                 )
             },
         ) { paddingValues ->
-            if (uiState.isLoading) {
-                Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(), // Edge to edge Hero rendering
+            ) {
+                item {
+                    PersonProfileHeader(
+                        personDetailArg = personDetailArg,
+                        personSummary = uiState.personSummary,
+                    )
                 }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(), // Edge to edge Hero rendering
-                ) {
+
+                if (uiState.isLoading && uiState.personSummary == null) {
                     item {
-                        PersonProfileHeader(
-                            personDetailArg = personDetailArg,
-                            personSummary = uiState.personSummary,
+                        PersonDetailContentShimmer(
+                            modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding()),
                         )
                     }
-
+                } else {
                     item {
                         uiState.personSummary?.biography?.takeIf { it.isNotBlank() }?.let { bio ->
                             var isBioExpanded by remember { mutableStateOf(false) }
@@ -268,11 +274,12 @@ fun PersonDetailScreen(
                         item {
                             PersonFilmographyStrip(
                                 personCredits = uiState.personCredits,
-                                onCreditClicked = { imdbId, title, traktId ->
+                                onCreditClicked = { imdbId, title, traktId, posterUrl ->
                                     viewModel.onCreditClicked(
                                         imdbId = imdbId,
                                         title = title,
                                         traktId = traktId,
+                                        posterUrl = posterUrl,
                                     )
                                 },
                             )
@@ -297,10 +304,11 @@ fun PersonImageGalleryOverlay(
     onClose: () -> Unit,
 ) {
     val showGallery = selectedImageIndex != null
+    val isReducedMotion = LocalReducedMotion.current
     AnimatedVisibility(
         visible = showGallery,
-        enter = fadeIn() + scaleIn(),
-        exit = fadeOut() + scaleOut(),
+        enter = if (isReducedMotion) fadeIn() else fadeIn() + scaleIn(initialScale = 0.92f),
+        exit = if (isReducedMotion) fadeOut() else fadeOut() + scaleOut(targetScale = 0.92f),
     ) {
         val initialPage = selectedImageIndex ?: 0
         val pagerState =
@@ -403,14 +411,23 @@ fun PersonProfileHeader(
                     .padding(top = 80.dp)
                     .padding(horizontal = 16.dp),
         ) {
-            // Rectangular Poster Overlay
+            // Rectangular Poster Overlay (morphs seamlessly from circular cast avatar)
+            val avatarKey =
+                SharedTransitionKeys.personAvatar(
+                    personId = personDetailArg.personId,
+                    source = personDetailArg.source,
+                )
             Card(
                 shape = RoundedCornerShape(12.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 modifier =
                     Modifier
                         .width(160.dp)
-                        .aspectRatio(2f / 3f),
+                        .aspectRatio(2f / 3f)
+                        .sharedBoundsIfAvailable(
+                            key = avatarKey,
+                            clipShape = RoundedCornerShape(12.dp),
+                        ),
             ) {
                 AsyncImage(
                     model =
@@ -515,7 +532,7 @@ fun PersonImageStrip(
                         Modifier
                             .width(120.dp)
                             .aspectRatio(2f / 3f)
-                            .clickable { onImageClick(index) },
+                            .bounceClick { onImageClick(index) },
                 ) {
                     val imageUrl = image.file_path?.let { "https://image.tmdb.org/t/p/w500$it" }
                     AsyncImage(
@@ -537,7 +554,7 @@ fun PersonImageStrip(
 @Composable
 fun PersonFilmographyStrip(
     personCredits: List<PersonCreditUiModel>,
-    onCreditClicked: (String?, String, Int?) -> Unit,
+    onCreditClicked: (String?, String, Int?, String?) -> Unit,
 ) {
     Text(
         text = stringResource(R.string.person_detail_filmography),
@@ -557,19 +574,35 @@ fun PersonFilmographyStrip(
                     Modifier
                         .width(130.dp)
                         .alpha(if (isClickable) 1f else 0.5f)
-                        .clickable(enabled = isClickable) {
-                            onCreditClicked(
-                                credit.imdbId,
-                                credit.title,
-                                credit.traktId,
-                            )
-                        },
+                        .then(
+                            if (isClickable) {
+                                Modifier.bounceClick {
+                                    onCreditClicked(
+                                        credit.imdbId,
+                                        credit.title,
+                                        credit.traktId,
+                                        credit.posterUrl,
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
             ) {
                 Card(
+                    shape = RoundedCornerShape(10.dp),
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .aspectRatio(2f / 3f),
+                            .aspectRatio(2f / 3f)
+                            .sharedBoundsIfAvailable(
+                                key = SharedTransitionKeys.showHero(
+                                    traktId = credit.traktId,
+                                    imdbId = credit.imdbId,
+                                    source = "person_filmography",
+                                ),
+                                clipShape = RoundedCornerShape(10.dp),
+                            ),
                 ) {
                     if (!credit.posterUrl.isNullOrEmpty()) {
                         AsyncImage(
@@ -627,4 +660,48 @@ fun PersonFilmographyStrip(
         }
     }
     Spacer(modifier = Modifier.height(48.dp))
+}
+
+@Suppress("MagicNumber")
+@Composable
+private fun PersonDetailContentShimmer(modifier: Modifier = Modifier) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .shimmer(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .width(120.dp)
+                    .height(20.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)),
+        )
+        repeat(3) { index ->
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(if (index == 2) 0.7f else 1f)
+                        .height(14.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)),
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(3) {
+                Box(
+                    modifier =
+                        Modifier
+                            .width(120.dp)
+                            .aspectRatio(2f / 3f)
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)),
+                )
+            }
+        }
+    }
 }

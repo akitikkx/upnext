@@ -73,7 +73,8 @@ import com.theupnextapp.core.designsystem.ui.widgets.SearchListCard
 import com.theupnextapp.domain.RecentSearch
 import com.theupnextapp.domain.ShowSearch
 import com.theupnextapp.navigation.Destinations
-import com.theupnextapp.ui.animation.sharedElementIfAvailable
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.theupnextapp.ui.components.EmptyState
 
 @ExperimentalMaterial3WindowSizeClassApi
@@ -281,8 +282,15 @@ fun SearchResultsList(
                 modifier =
                     Modifier
                         .animateItem()
-                        .testTag("search_result_card")
-                        .sharedElementIfAvailable(key = "show_hero_${result.id}"),
+                        .testTag("search_result_card"),
+                imageModifier =
+                    Modifier.sharedBoundsIfAvailable(
+                        key = SharedTransitionKeys.showHero(
+                            showId = result.id.toString(),
+                            source = "search",
+                        ),
+                        clipShape = MaterialTheme.shapes.large,
+                    ),
             ) {
                 onClick(result)
             }

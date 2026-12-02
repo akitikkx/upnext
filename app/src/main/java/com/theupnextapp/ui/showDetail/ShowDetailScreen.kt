@@ -23,7 +23,6 @@ package com.theupnextapp.ui.showDetail
 
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -106,6 +105,7 @@ import com.theupnextapp.common.utils.DateUtils
 import com.theupnextapp.core.designsystem.ui.components.CastMember
 import com.theupnextapp.core.designsystem.ui.components.PosterImage
 import com.theupnextapp.core.designsystem.ui.components.SectionHeadingText
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceScale
 import com.theupnextapp.domain.ShowDetailArg
 import com.theupnextapp.domain.ShowNextEpisode
@@ -115,7 +115,8 @@ import com.theupnextapp.domain.TraktRelatedShows
 import com.theupnextapp.domain.TraktShowRating
 import com.theupnextapp.domain.TraktShowStats
 import com.theupnextapp.navigation.Destinations
-import com.theupnextapp.ui.animation.sharedElementIfAvailable
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
@@ -161,13 +162,14 @@ fun ShowDetailScreen(
         if (navigateToSeasons) {
             onNavigate(
                 Destinations.ShowSeasons(
+                    source = showDetailArgs.source,
                     showId = showDetailArgs.showId,
                     showTitle = showDetailArgs.showTitle,
                     showImageUrl = showDetailArgs.showImageUrl,
-                    showBackgroundUrl = uiState.showSummary?.originalImageUrl ?: showDetailArgs.showBackgroundUrl,
+                    showBackgroundUrl = uiState.showSummary?.originalImageUrl ?: showDetailArgs.showImageUrl ?: showDetailArgs.showBackgroundUrl,
                     imdbID = showDetailArgs.imdbID,
                     isAuthorizedOnTrakt = isAuthorizedOnTrakt,
-                    showTraktId = traktId,
+                    showTraktId = traktId ?: showDetailArgs.showTraktId,
                 ),
             )
             viewModel.onSeasonsNavigationComplete()
@@ -234,6 +236,7 @@ fun ShowDetailScreen(
                                     personId = personId,
                                     personName = name,
                                     personImageUrl = castItem.originalImageUrl,
+                                    source = "show_cast",
                                 ),
                             )
                         }
@@ -251,6 +254,7 @@ fun ShowDetailScreen(
                 navigateToShowDetail?.let {
                     onNavigate(
                         Destinations.ShowDetail(
+                            source = it.source,
                             showId = it.showId,
                             showTitle = it.showTitle,
                             showImageUrl = it.showImageUrl,
@@ -436,6 +440,7 @@ private fun CompactDetailArea(
                     showDetailArgs = showDetailArgs,
                     showSummary = uiState.showSummary,
                     certification = uiState.certification,
+                    scrollOffset = scrollState.value,
                     onBack = onBack,
                 )
                 Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
@@ -464,7 +469,12 @@ private fun CompactDetailArea(
                     }
                 }
             } else if (showDetailArgs.showImageUrl != null || showDetailArgs.showBackgroundUrl != null) {
-                BackdropAndTitle(showDetailArgs = showDetailArgs, showSummary = null, onBack = onBack)
+                BackdropAndTitle(
+                    showDetailArgs = showDetailArgs,
+                    showSummary = null,
+                    scrollOffset = scrollState.value,
+                    onBack = onBack,
+                )
             }
 
             showRating?.let { ratingData ->
@@ -546,8 +556,16 @@ private fun ExpandedDetailArea(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 val posterUrl = uiState.showSummary?.originalImageUrl
-                    ?: uiState.showSummary?.mediumImageUrl
                     ?: showDetailArgs.showImageUrl
+                    ?: uiState.showSummary?.mediumImageUrl
+                    ?: showDetailArgs.showBackgroundUrl
+                val expandedHeroKey =
+                    SharedTransitionKeys.showHero(
+                        showId = showDetailArgs.showId ?: uiState.showSummary?.id?.takeIf { it > 0 }?.toString(),
+                        traktId = showDetailArgs.showTraktId,
+                        imdbId = showDetailArgs.imdbID ?: uiState.showSummary?.imdbID,
+                        source = showDetailArgs.source,
+                    )
 
                 Box(modifier = Modifier.fillMaxWidth().height(450.dp)) {
                     if (posterUrl != null) {
@@ -558,15 +576,13 @@ private fun ExpandedDetailArea(
                                     .fillMaxSize()
                                     .clip(
                                         RoundedCornerShape(
-                                            bottomEnd = 24.dp, topEnd = 24.dp,
+                                            bottomEnd = 24.dp,
+                                            topEnd = 24.dp,
                                         ),
                                     )
-                                    .then(
-                                        if (!showDetailArgs.showId.isNullOrEmpty()) {
-                                            Modifier.sharedElementIfAvailable(key = "show_hero_${showDetailArgs.showId}")
-                                        } else {
-                                            Modifier
-                                        },
+                                    .sharedBoundsIfAvailable(
+                                        key = expandedHeroKey,
+                                        clipShape = RoundedCornerShape(bottomEnd = 24.dp, topEnd = 24.dp),
                                     ),
                         )
                     }
@@ -1047,7 +1063,15 @@ fun ShowCastList(
                     role = item.character,
                     originalImageUrl = item.originalImageUrl,
                     modifier = Modifier.padding(16.dp).testTag("cast_list_item"),
-                    onClick = { onClick(item) }
+                    imageModifier =
+                        Modifier.sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.personAvatar(
+                                personId = item.traktId?.toString(),
+                                source = "show_cast",
+                            ),
+                            clipShape = CircleShape,
+                        ),
+                    onClick = { onClick(item) },
                 )
             }
         }
@@ -1339,14 +1363,20 @@ fun RatingBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Star row — 10 tappable stars
+            val haptic = LocalHapticFeedback.current
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 for (i in 1..10) {
+                    val starInteraction = remember { MutableInteractionSource() }
                     IconButton(
-                        onClick = { selectedRating = i },
-                        modifier = Modifier.size(36.dp),
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedRating = i
+                        },
+                        interactionSource = starInteraction,
+                        modifier = Modifier.size(36.dp).bounceScale(starInteraction),
                     ) {
                         Icon(
                             imageVector =
@@ -1461,7 +1491,7 @@ fun SimilarShowItem(
             Modifier
                 .padding(dimensionResource(id = R.dimen.padding_standard))
                 .width(dimensionResource(id = R.dimen.compose_show_detail_poster_width))
-                .clickable { onClick(item) },
+                .bounceClick { onClick(item) },
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1470,7 +1500,16 @@ fun SimilarShowItem(
             modifier =
                 Modifier
                     .width(dimensionResource(id = R.dimen.compose_show_detail_poster_width))
-                    .height(dimensionResource(id = R.dimen.compose_show_detail_poster_height)),
+                    .height(dimensionResource(id = R.dimen.compose_show_detail_poster_height))
+                    .clip(RoundedCornerShape(10.dp))
+                    .sharedBoundsIfAvailable(
+                        key = SharedTransitionKeys.showHero(
+                            traktId = item.traktID,
+                            imdbId = item.imdbID,
+                            source = "similar",
+                        ),
+                        clipShape = RoundedCornerShape(10.dp),
+                    ),
         )
 
         item.title?.let { title ->

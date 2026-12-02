@@ -48,6 +48,7 @@ fun UpNextLandscapeCard(
     isWatched: Boolean = false,
     imageUrl: String?,
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     onCardClick: () -> Unit = {},
     onMarkAsWatchedClick: () -> Unit = {},
 ) {
@@ -77,7 +78,7 @@ fun UpNextLandscapeCard(
                             .build(),
                     contentDescription = showTitle,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = imageModifier.fillMaxSize(),
                 )
 
                 // Atmospheric gradient overlay for contrast on text/chips

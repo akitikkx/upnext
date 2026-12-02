@@ -148,6 +148,7 @@ class PersonDetailViewModel
             imdbId: String?,
             title: String?,
             traktId: Int?,
+            posterUrl: String? = null,
         ) {
             if (!imdbId.isNullOrEmpty()) {
                 viewModelScope.launch(Dispatchers.IO) {
@@ -157,10 +158,11 @@ class PersonDetailViewModel
                                 val tvMazeId = result.data.id
                                 val arg =
                                     ShowDetailArg(
+                                        source = "person_filmography",
                                         showId = tvMazeId.toString(),
                                         showTitle = title,
-                                        showImageUrl = null,
-                                        showBackgroundUrl = null,
+                                        showImageUrl = posterUrl,
+                                        showBackgroundUrl = posterUrl,
                                         imdbID = imdbId,
                                         isAuthorizedOnTrakt = false,
                                         showTraktId = traktId,

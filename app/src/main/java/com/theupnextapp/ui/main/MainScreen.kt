@@ -15,9 +15,14 @@ package com.theupnextapp.ui.main
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.theupnextapp.R
+import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.navigation.DestinationsNavSaver
 import com.theupnextapp.ui.animation.LocalAnimatedVisibilityScope
@@ -225,6 +231,11 @@ fun MainScreen(
             }
         },
     ) {
+        val isReducedMotion = LocalReducedMotion.current
+        val isSinglePane = scaffoldDirective.maxHorizontalPartitions == 1
+        val paneEnterTransition = fadeIn(animationSpec = tween(durationMillis = if (isReducedMotion) 150 else 320))
+        val paneExitTransition = fadeOut(animationSpec = tween(durationMillis = if (isReducedMotion) 150 else 260))
+
         SharedTransitionLayout(
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -235,9 +246,12 @@ fun MainScreen(
                     modifier = Modifier.fillMaxSize(),
                     navigator = listDetailNavigator,
                     listPane = {
-                        AnimatedPane {
+                        AnimatedPane(
+                            enterTransition = paneEnterTransition,
+                            exitTransition = paneExitTransition,
+                        ) {
                             CompositionLocalProvider(
-                                LocalAnimatedVisibilityScope provides (if (scaffoldDirective.maxHorizontalPartitions == 1) this else null),
+                                LocalAnimatedVisibilityScope provides (if (isSinglePane) this else null),
                             ) {
                                 ListPaneContent(
                                     currentListSection = currentListSection,
@@ -249,9 +263,12 @@ fun MainScreen(
                         }
                     },
                     detailPane = {
-                        AnimatedPane {
+                        AnimatedPane(
+                            enterTransition = paneEnterTransition,
+                            exitTransition = paneExitTransition,
+                        ) {
                             CompositionLocalProvider(
-                                LocalAnimatedVisibilityScope provides this,
+                                LocalAnimatedVisibilityScope provides (if (isSinglePane) this else null),
                             ) {
                                 windowSizeClass?.let {
                                     AppNavigation(
@@ -324,33 +341,45 @@ private fun ListPaneContent(
             )
         },
     ) { innerPadding ->
-        when (currentListSection) {
-            NavigationDestination.Dashboard -> DashboardScreen(
-                onNavigate = onNavigate,
-                contentPadding = innerPadding,
-            )
-            NavigationDestination.WatchHistory -> WatchHistoryScreen(
-                onNavigate = onNavigate,
-                onBack = onBackToDashboard,
-                contentPadding = innerPadding,
-            )
-            NavigationDestination.Schedule -> ScheduleScreen(
-                onNavigate = onNavigate,
-                contentPadding = innerPadding,
-            )
-            NavigationDestination.SearchScreen -> SearchScreen(
-                onNavigate = onNavigate,
-                contentPadding = innerPadding,
-            )
-            NavigationDestination.Explore -> ExploreScreen(
-                onNavigate = onNavigate,
-                contentPadding = innerPadding,
-            )
-            NavigationDestination.TraktAccount -> TraktAccountScreen(
-                onNavigate = onNavigate,
-                code = null,
-                contentPadding = innerPadding,
-            )
+        val isReducedMotion = LocalReducedMotion.current
+        AnimatedContent(
+            targetState = currentListSection,
+            transitionSpec = {
+                val enterDuration = if (isReducedMotion) 120 else 220
+                val exitDuration = if (isReducedMotion) 100 else 160
+                fadeIn(animationSpec = tween(durationMillis = enterDuration)) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = exitDuration))
+            },
+            label = "ListSectionTransition",
+        ) { section ->
+            when (section) {
+                NavigationDestination.Dashboard -> DashboardScreen(
+                    onNavigate = onNavigate,
+                    contentPadding = innerPadding,
+                )
+                NavigationDestination.WatchHistory -> WatchHistoryScreen(
+                    onNavigate = onNavigate,
+                    onBack = onBackToDashboard,
+                    contentPadding = innerPadding,
+                )
+                NavigationDestination.Schedule -> ScheduleScreen(
+                    onNavigate = onNavigate,
+                    contentPadding = innerPadding,
+                )
+                NavigationDestination.SearchScreen -> SearchScreen(
+                    onNavigate = onNavigate,
+                    contentPadding = innerPadding,
+                )
+                NavigationDestination.Explore -> ExploreScreen(
+                    onNavigate = onNavigate,
+                    contentPadding = innerPadding,
+                )
+                NavigationDestination.TraktAccount -> TraktAccountScreen(
+                    onNavigate = onNavigate,
+                    code = null,
+                    contentPadding = innerPadding,
+                )
+            }
         }
     }
 }

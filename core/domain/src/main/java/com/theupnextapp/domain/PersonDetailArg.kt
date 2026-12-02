@@ -27,18 +27,21 @@ import android.os.Parcelable
 data class PersonDetailArg(
     val personId: String,
     val personName: String,
-    val personImageUrl: String? = null
+    val personImageUrl: String? = null,
+    val source: String? = null,
 ) : Parcelable {
     constructor(parcel: Parcel) : this(
         parcel.readString() ?: "",
         parcel.readString() ?: "",
-        parcel.readString()
+        parcel.readString(),
+        parcel.readString(),
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
         parcel.writeString(personId)
         parcel.writeString(personName)
         parcel.writeString(personImageUrl)
+        parcel.writeString(source)
     }
 
     override fun describeContents(): Int = 0

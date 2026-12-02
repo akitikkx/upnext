@@ -12,6 +12,7 @@
 
 package com.theupnextapp.ui.navigation
 
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.tween
@@ -110,40 +111,18 @@ fun AppNavigation(
                 onBack = onBack,
                 modifier = Modifier.weight(1f).fillMaxSize(),
                 transitionSpec = {
-                    if (isReducedMotion) {
-                        (fadeIn(animationSpec = tween(150)) togetherWith
-                            fadeOut(animationSpec = tween(150))).using(null)
-                    } else if (initialState.key == Destinations.EmptyDetail) {
-                        (fadeIn(animationSpec = tween(300)) togetherWith
-                            fadeOut(animationSpec = tween(300))).using(null)
-                    } else {
-                        ((slideInHorizontally(
-                            initialOffsetX = { it },
-                            animationSpec = tween(300),
-                        ) + fadeIn(animationSpec = tween(300))) togetherWith
-                        (slideOutHorizontally(
-                            targetOffsetX = { -it },
-                            animationSpec = tween(300),
-                        ) + fadeOut(animationSpec = tween(300)))).using(null)
-                    }
+                    buildForwardTransition(
+                        initialKey = initialState.key,
+                        targetKey = targetState.key,
+                        isReducedMotion = isReducedMotion,
+                    ).using(null)
                 },
                 popTransitionSpec = {
-                    if (isReducedMotion) {
-                        (fadeIn(animationSpec = tween(150)) togetherWith
-                            fadeOut(animationSpec = tween(150))).using(null)
-                    } else if (targetState.key == Destinations.EmptyDetail) {
-                        (fadeIn(animationSpec = tween(300)) togetherWith
-                            fadeOut(animationSpec = tween(300))).using(null)
-                    } else {
-                        ((slideInHorizontally(
-                            initialOffsetX = { -it },
-                            animationSpec = tween(300),
-                        ) + fadeIn(animationSpec = tween(300))) togetherWith
-                        (slideOutHorizontally(
-                            targetOffsetX = { it },
-                            animationSpec = tween(300),
-                        ) + fadeOut(animationSpec = tween(300)))).using(null)
-                    }
+                    buildPopTransition(
+                        initialKey = initialState.key,
+                        targetKey = targetState.key,
+                        isReducedMotion = isReducedMotion,
+                    ).using(null)
                 },
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
@@ -229,4 +208,70 @@ fun AppNavigation(
             )
         }
     }
+}
+
+private fun isSharedMediaDestination(key: Any?): Boolean =
+    key is Destinations.ShowDetail ||
+        key is Destinations.ShowSeasons ||
+        key is Destinations.ShowSeasonEpisodes ||
+        key is Destinations.EpisodeDetail ||
+        key is Destinations.PersonDetail
+
+private fun isForwardEpisodeStep(
+    from: Destinations.EpisodeDetail,
+    to: Destinations.EpisodeDetail,
+): Boolean =
+    to.seasonNumber > from.seasonNumber ||
+        (to.seasonNumber == from.seasonNumber && to.episodeNumber >= from.episodeNumber)
+
+@Suppress("MagicNumber")
+private fun buildForwardTransition(
+    initialKey: Any?,
+    targetKey: Any?,
+    isReducedMotion: Boolean,
+): ContentTransform {
+    if (isReducedMotion) {
+        return fadeIn(animationSpec = tween(150)) togetherWith fadeOut(animationSpec = tween(150))
+    }
+
+    if (initialKey is Destinations.EpisodeDetail && targetKey is Destinations.EpisodeDetail) {
+        val direction = if (isForwardEpisodeStep(initialKey, targetKey)) 1 else -1
+        return (slideInHorizontally(initialOffsetX = { direction * (it / 3) }, animationSpec = tween(300)) + fadeIn(tween(260))) togetherWith
+            (slideOutHorizontally(targetOffsetX = { -direction * (it / 3) }, animationSpec = tween(300)) + fadeOut(tween(220)))
+    }
+
+    if (initialKey == Destinations.EmptyDetail || (isSharedMediaDestination(initialKey) && isSharedMediaDestination(targetKey))) {
+        return fadeIn(animationSpec = tween(340)) togetherWith fadeOut(animationSpec = tween(260))
+    }
+
+    return (slideInHorizontally(initialOffsetX = { it / 4 }, animationSpec = tween(300)) + fadeIn(tween(260))) togetherWith
+        (slideOutHorizontally(targetOffsetX = { -it / 6 }, animationSpec = tween(300)) + fadeOut(tween(220)))
+}
+
+@Suppress("MagicNumber")
+private fun buildPopTransition(
+    initialKey: Any?,
+    targetKey: Any?,
+    isReducedMotion: Boolean,
+): ContentTransform {
+    if (isReducedMotion) {
+        return fadeIn(animationSpec = tween(150)) togetherWith fadeOut(animationSpec = tween(150))
+    }
+
+    if (targetKey == Destinations.EmptyDetail) {
+        return fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(350))
+    }
+
+    if (initialKey is Destinations.EpisodeDetail && targetKey is Destinations.EpisodeDetail) {
+        val direction = if (isForwardEpisodeStep(targetKey, initialKey)) 1 else -1
+        return (slideInHorizontally(initialOffsetX = { -direction * (it / 3) }, animationSpec = tween(300)) + fadeIn(tween(260))) togetherWith
+            (slideOutHorizontally(targetOffsetX = { direction * (it / 3) }, animationSpec = tween(300)) + fadeOut(tween(220)))
+    }
+
+    if (isSharedMediaDestination(initialKey) && isSharedMediaDestination(targetKey)) {
+        return fadeIn(animationSpec = tween(320)) togetherWith fadeOut(animationSpec = tween(260))
+    }
+
+    return (slideInHorizontally(initialOffsetX = { -it / 6 }, animationSpec = tween(300)) + fadeIn(tween(260))) togetherWith
+        (slideOutHorizontally(targetOffsetX = { it / 4 }, animationSpec = tween(300)) + fadeOut(tween(220)))
 }

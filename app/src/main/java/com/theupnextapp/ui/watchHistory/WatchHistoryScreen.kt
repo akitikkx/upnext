@@ -2,6 +2,12 @@
 
 package com.theupnextapp.ui.watchHistory
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -28,7 +34,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Button
@@ -52,6 +57,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -64,7 +70,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.theupnextapp.R
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.theupnextapp.ui.components.EmptyState
 
 @Composable
@@ -97,12 +107,14 @@ fun WatchHistoryScreen(
                     showImageUrl = item.imageUrl,
                     episodeImageUrl = item.imageUrl,
                     isWatched = true,
+                    source = "watch_history",
                 )
             onNavigate(direction)
         },
         onShowClick = { show ->
             val direction =
                 Destinations.ShowDetail(
+                    source = "watch_history",
                     showId = show.showTvmazeId?.toString(),
                     showTitle = show.showTitle,
                     showImageUrl = show.imageUrl,
@@ -238,19 +250,33 @@ fun WatchHistoryContent(
                     modifier = Modifier.padding(16.dp).testTag("empty_history_state"),
                 )
             }
-        } else if (uiState.viewMode == WatchHistoryViewMode.SHOWS) {
-            WatchHistoryShowsList(
-                uiState = uiState,
-                listState = listState,
-                onShowClick = onShowClick,
-            )
         } else {
-            WatchHistoryEpisodesList(
-                uiState = uiState,
-                listState = listState,
-                onItemClick = onItemClick,
-                onToggleMonthCollapse = onToggleMonthCollapse,
-            )
+            val isReducedMotion = LocalReducedMotion.current
+            AnimatedContent(
+                targetState = uiState.viewMode,
+                transitionSpec = {
+                    val enterDuration = if (isReducedMotion) 120 else 220
+                    val exitDuration = if (isReducedMotion) 100 else 160
+                    fadeIn(animationSpec = tween(durationMillis = enterDuration)) togetherWith
+                        fadeOut(animationSpec = tween(durationMillis = exitDuration))
+                },
+                label = "WatchHistoryViewModeTransition",
+            ) { mode ->
+                if (mode == WatchHistoryViewMode.SHOWS) {
+                    WatchHistoryShowsList(
+                        uiState = uiState,
+                        listState = listState,
+                        onShowClick = onShowClick,
+                    )
+                } else {
+                    WatchHistoryEpisodesList(
+                        uiState = uiState,
+                        listState = listState,
+                        onItemClick = onItemClick,
+                        onToggleMonthCollapse = onToggleMonthCollapse,
+                    )
+                }
+            }
         }
     }
 }
@@ -527,11 +553,17 @@ fun WatchHistoryMonthHeader(
                 }
             }
             if (onToggleCollapse != null) {
+                val isReducedMotion = LocalReducedMotion.current
+                val chevronRotation by animateFloatAsState(
+                    targetValue = if (isCollapsed) 0f else 180f,
+                    animationSpec = tween(durationMillis = if (isReducedMotion) 0 else 220),
+                    label = "MonthChevronRotation",
+                )
                 Icon(
-                    imageVector = if (isCollapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                    imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = if (isCollapsed) "Expand" else "Collapse",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp).rotate(chevronRotation),
                 )
             }
         }
@@ -552,7 +584,7 @@ fun WatchHistoryItemCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable { onClick() },
+                .bounceClick(onClick = onClick),
     ) {
         Row(
             modifier =
@@ -566,7 +598,17 @@ fun WatchHistoryItemCard(
                     Modifier
                         .width(44.dp)
                         .height(64.dp)
-                        .clip(RoundedCornerShape(6.dp)),
+                        .clip(RoundedCornerShape(6.dp))
+                        .sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.episodeHero(
+                                showTraktId = item.showTraktId,
+                                showId = item.showTvmazeId,
+                                seasonNumber = item.seasonNumber,
+                                episodeNumber = item.episodeNumber,
+                                source = "watch_history",
+                            ),
+                            clipShape = RoundedCornerShape(6.dp),
+                        ),
             ) {
                 AsyncImage(
                     model = item.imageUrl,
@@ -640,7 +682,7 @@ fun WatchHistoryShowCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable { onClick() },
+                .bounceClick(onClick = onClick),
     ) {
         Row(
             modifier =
@@ -654,7 +696,16 @@ fun WatchHistoryShowCard(
                     Modifier
                         .width(48.dp)
                         .height(72.dp)
-                        .clip(RoundedCornerShape(6.dp)),
+                        .clip(RoundedCornerShape(6.dp))
+                        .sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.showHero(
+                                showId = item.showTvmazeId?.toString(),
+                                traktId = item.showTraktId,
+                                imdbId = item.showImdbId,
+                                source = "watch_history",
+                            ),
+                            clipShape = RoundedCornerShape(6.dp),
+                        ),
             ) {
                 AsyncImage(
                     model = item.imageUrl,

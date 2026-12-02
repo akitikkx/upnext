@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -36,48 +37,94 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.theupnextapp.core.designsystem.ui.components.PosterImage
 import com.theupnextapp.core.designsystem.ui.getWindowSizeClass
+import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.domain.ShowDetailArg
 import com.theupnextapp.domain.ShowDetailSummary
-import com.theupnextapp.ui.animation.sharedElementIfAvailable
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.theupnextapp.ui.showDetail.BackdropAndTitleConfig.backdropHeight
 
+@Suppress("MagicNumber")
 @ExperimentalMaterial3WindowSizeClassApi
 @Composable
 fun BackdropAndTitle(
     showDetailArgs: ShowDetailArg?,
     showSummary: ShowDetailSummary?,
     certification: String? = null,
+    scrollOffset: Int = 0,
     onBack: () -> Unit,
 ) {
     val imageUrl: String? =
-        showSummary?.originalImageUrl
-            ?: showSummary?.mediumImageUrl
-            ?: showDetailArgs?.showBackgroundUrl?.takeIf { it.isNotEmpty() }
-            ?: showDetailArgs?.showImageUrl?.takeIf { it.isNotEmpty() }
+        if (showSummary?.summary == null) {
+            showDetailArgs?.showImageUrl?.takeIf { it.isNotEmpty() }
+                ?: showDetailArgs?.showBackgroundUrl?.takeIf { it.isNotEmpty() }
+                ?: showSummary?.originalImageUrl?.takeIf { it.isNotEmpty() }
+                ?: showSummary?.mediumImageUrl?.takeIf { it.isNotEmpty() }
+        } else {
+            showSummary.originalImageUrl?.takeIf { it.isNotEmpty() }
+                ?: showDetailArgs?.showImageUrl?.takeIf { it.isNotEmpty() }
+                ?: showDetailArgs?.showBackgroundUrl?.takeIf { it.isNotEmpty() }
+                ?: showSummary.mediumImageUrl?.takeIf { it.isNotEmpty() }
+        }
 
-    val showId = showDetailArgs?.showId ?: showSummary?.id?.toString()
-    val heroKey = showId?.let { "show_hero_$it" }
+    val heroKey =
+        SharedTransitionKeys.showHero(
+            showId = showDetailArgs?.showId ?: showSummary?.id?.takeIf { it > 0 }?.toString(),
+            traktId = showDetailArgs?.showTraktId,
+            imdbId = showDetailArgs?.imdbID ?: showSummary?.imdbID,
+            source = showDetailArgs?.source,
+        )
+    val isReducedMotion = LocalReducedMotion.current
+    val parallaxOffset = if (isReducedMotion) 0f else scrollOffset * 0.35f
 
-    Box {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(backdropHeight)
+                .clipToBounds(),
+    ) {
         imageUrl?.let {
             PosterImage(
                 url = it,
                 height = backdropHeight,
                 alignment = Alignment.TopCenter,
                 modifier =
-                    if (heroKey != null) {
-                        Modifier.sharedElementIfAvailable(key = heroKey)
-                    } else {
-                        Modifier
-                    },
+                    Modifier
+                        .graphicsLayer {
+                            translationY = parallaxOffset
+                        }
+                        .sharedBoundsIfAvailable(
+                            key = heroKey,
+                            alignment = Alignment.TopCenter,
+                        ),
             )
         }
+
+        // Top subtle scrim for back button readability + bottom cinematic fade into background
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(backdropHeight)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color.Black.copy(alpha = 0.35f),
+                            0.35f to Color.Transparent,
+                            0.70f to MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
+                            1.0f to MaterialTheme.colorScheme.background,
+                        ),
+                    ),
+        )
 
         IconButton(
             onClick = onBack,

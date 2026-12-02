@@ -36,6 +36,7 @@ data class EpisodeDetailArg(
     val showBackgroundUrl: String? = null,
     val episodeImageUrl: String? = null,
     val isWatched: Boolean? = null,
+    val source: String? = null,
 ) : Parcelable {
     constructor(parcel: Parcel) : this(
         parcel.readInt(),
@@ -49,6 +50,7 @@ data class EpisodeDetailArg(
         parcel.readString(),
         parcel.readString(),
         parcel.readValue(Boolean::class.java.classLoader) as? Boolean,
+        parcel.readString(),
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
@@ -63,6 +65,7 @@ data class EpisodeDetailArg(
         parcel.writeString(showBackgroundUrl)
         parcel.writeString(episodeImageUrl)
         parcel.writeValue(isWatched)
+        parcel.writeString(source)
     }
 
     override fun describeContents(): Int = 0

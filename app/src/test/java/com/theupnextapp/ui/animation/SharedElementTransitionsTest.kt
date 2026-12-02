@@ -18,6 +18,8 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -28,6 +30,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -203,5 +207,137 @@ class SharedElementTransitionsTest {
         composeTestRule
             .onNodeWithTag("pane_bounds_box")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun sharedBoundsIfAvailable_withClipShapeAndNullKey_rendersGracefully() {
+        composeTestRule.setContent {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    AnimatedVisibility(visible = true) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(100.dp)
+                                        .sharedBoundsIfAvailable(
+                                            key = "clipped_key",
+                                            clipShape = RoundedCornerShape(12.dp),
+                                        )
+                                        .sharedBoundsIfAvailable(
+                                            key = null,
+                                            clipShape = CircleShape,
+                                        )
+                                        .testTag("clipped_bounds_box"),
+                            ) {
+                                Text(text = "Clipped Bounds Content")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("clipped_bounds_box")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun showHeroKey_usesTvMazeIdPrimaryAndFallsBackToTraktAndImdb() {
+        assertEquals(
+            "show_hero_today_tv_42",
+            SharedTransitionKeys.showHero(showId = "42", traktId = 99, imdbId = "tt1234", source = "today"),
+        )
+        assertEquals(
+            "show_hero_watchlists_trakt_99",
+            SharedTransitionKeys.showHero(showId = null, traktId = 99, imdbId = "tt1234", source = "watchlists"),
+        )
+        assertEquals(
+            "show_hero_watchlists_imdb_tt1234",
+            SharedTransitionKeys.showHero(showId = "null", traktId = null, imdbId = "tt1234", source = "watchlists"),
+        )
+        assertNull(
+            SharedTransitionKeys.showHero(showId = null, traktId = null, imdbId = null, source = "today"),
+        )
+    }
+
+    @Test
+    fun showHeroKey_forSimilarAndFilmography_prioritizesTraktIdAcrossLookup() {
+        val sourceKey =
+            SharedTransitionKeys.showHero(
+                traktId = 555,
+                imdbId = "tt555",
+                source = "similar",
+            )
+        val destinationKeyAfterLookup =
+            SharedTransitionKeys.showHero(
+                showId = "9999",
+                traktId = 555,
+                imdbId = "tt555",
+                source = "similar",
+            )
+        assertEquals(sourceKey, destinationKeyAfterLookup)
+
+        val filmographySourceKey =
+            SharedTransitionKeys.showHero(
+                traktId = 777,
+                imdbId = "tt777",
+                source = "person_filmography",
+            )
+        val filmographyDestinationKey =
+            SharedTransitionKeys.showHero(
+                showId = "8888",
+                traktId = 777,
+                imdbId = "tt777",
+                source = "person_filmography",
+            )
+        assertEquals(filmographySourceKey, filmographyDestinationKey)
+    }
+
+    @Test
+    fun seasonEpisodeAndPersonKeys_generateDeterministicScopedKeys() {
+        assertEquals(
+            "season_hero_42_s3",
+            SharedTransitionKeys.seasonHero(showId = "42", seasonNumber = 3),
+        )
+        assertNull(SharedTransitionKeys.seasonHero(showId = "42", seasonNumber = null))
+
+        assertEquals(
+            "episode_hero_up_next_trakt_100_s2_e5",
+            SharedTransitionKeys.episodeHero(
+                showTraktId = 100,
+                seasonNumber = 2,
+                episodeNumber = 5,
+                source = "up_next",
+            ),
+        )
+        assertEquals(
+            "episode_hero_season_episodes_tv_50_s1_e1",
+            SharedTransitionKeys.episodeHero(
+                showTraktId = null,
+                showId = 50,
+                seasonNumber = 1,
+                episodeNumber = 1,
+                source = "season_episodes",
+            ),
+        )
+        assertNull(
+            SharedTransitionKeys.episodeHero(
+                showTraktId = 100,
+                seasonNumber = 2,
+                episodeNumber = null,
+            ),
+        )
+
+        assertEquals(
+            "person_avatar_show_cast_888",
+            SharedTransitionKeys.personAvatar(personId = "888", source = "show_cast"),
+        )
+        assertEquals(
+            "person_avatar_888",
+            SharedTransitionKeys.personAvatar(personId = "888"),
+        )
+        assertNull(SharedTransitionKeys.personAvatar(personId = "null"))
     }
 }

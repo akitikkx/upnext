@@ -71,6 +71,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.theupnextapp.R
 import com.theupnextapp.core.designsystem.ui.components.SectionHeadingText
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceScale
 import com.theupnextapp.domain.TmdbWatchProvider
 import com.theupnextapp.domain.TmdbWatchProviders
 import com.valentinilk.shimmer.shimmer
@@ -226,6 +228,7 @@ private fun WatchProvidersTierFilterRow(
             label = {
                 Text("${stringResource(id = R.string.watch_providers_tier_all)} ($totalCount)")
             },
+            modifier = Modifier.bounceScale(),
         )
         if (flatrateCount > 0) {
             FilterChip(
@@ -234,6 +237,7 @@ private fun WatchProvidersTierFilterRow(
                 label = {
                     Text("${stringResource(id = R.string.watch_providers_tier_stream)} ($flatrateCount)")
                 },
+                modifier = Modifier.bounceScale(),
             )
         }
         if (freeCount > 0) {
@@ -243,6 +247,7 @@ private fun WatchProvidersTierFilterRow(
                 label = {
                     Text("${stringResource(id = R.string.watch_providers_tier_free)} ($freeCount)")
                 },
+                modifier = Modifier.bounceScale(),
             )
         }
         if (buyRentCount > 0) {
@@ -252,6 +257,7 @@ private fun WatchProvidersTierFilterRow(
                 label = {
                     Text("${stringResource(id = R.string.watch_providers_tier_buy)} ($buyRentCount)")
                 },
+                modifier = Modifier.bounceScale(),
             )
         }
     }
@@ -361,7 +367,7 @@ fun WatchProviderCard(
             modifier
                 .width(80.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .clickable { onClick() }
+                .bounceClick(onClick = onClick)
                 .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

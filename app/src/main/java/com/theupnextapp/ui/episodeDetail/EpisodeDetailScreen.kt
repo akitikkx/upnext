@@ -91,6 +91,8 @@ import com.theupnextapp.domain.EpisodeDetailArg
 import com.theupnextapp.domain.TraktCast
 import com.theupnextapp.domain.TraktCrew
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.valentinilk.shimmer.shimmer
 import java.text.NumberFormat
 import java.util.Locale
@@ -149,14 +151,17 @@ fun EpisodeDetailScreen(
         ) {
             val backdropUrl = episodeDetailArg?.episodeImageUrl ?: episodeDetailArg?.showBackgroundUrl ?: episodeDetailArg?.showImageUrl
             val episodeKey =
-                if (episodeDetailArg != null) {
-                    "episode_hero_s${episodeDetailArg.seasonNumber}_e${episodeDetailArg.episodeNumber}"
-                } else {
-                    null
-                }
+                SharedTransitionKeys.episodeHero(
+                    showTraktId = episodeDetailArg?.showTraktId,
+                    showId = episodeDetailArg?.showId,
+                    seasonNumber = episodeDetailArg?.seasonNumber,
+                    episodeNumber = episodeDetailArg?.episodeNumber,
+                    source = episodeDetailArg?.source,
+                )
             EpisodeBackdrop(
                 backdropUrl = backdropUrl,
                 episodeKey = episodeKey,
+                scrollOffset = scrollState.value,
             )
 
             Box(
@@ -219,7 +224,14 @@ fun EpisodeDetailScreen(
                                             val traktId = it.traktId?.toString()
                                             val name = it.name
                                             if (traktId != null && !name.isNullOrEmpty()) {
-                                                onNavigate(Destinations.PersonDetail(traktId, name, it.originalImageUrl))
+                                                onNavigate(
+                                                    Destinations.PersonDetail(
+                                                        personId = traktId,
+                                                        personName = name,
+                                                        personImageUrl = it.originalImageUrl,
+                                                        source = "episode_cast",
+                                                    ),
+                                                )
                                             }
                                         }
                                     }
@@ -230,7 +242,14 @@ fun EpisodeDetailScreen(
                                             val traktId = it.traktId?.toString()
                                             val name = it.name
                                             if (traktId != null && !name.isNullOrEmpty()) {
-                                                onNavigate(Destinations.PersonDetail(traktId, name, it.originalImageUrl))
+                                                onNavigate(
+                                                    Destinations.PersonDetail(
+                                                        personId = traktId,
+                                                        personName = name,
+                                                        personImageUrl = it.originalImageUrl,
+                                                        source = "episode_guest",
+                                                    ),
+                                                )
                                             }
                                         }
                                     }
@@ -241,7 +260,14 @@ fun EpisodeDetailScreen(
                                             val traktId = it.traktId?.toString()
                                             val name = it.name
                                             if (traktId != null && !name.isNullOrEmpty()) {
-                                                onNavigate(Destinations.PersonDetail(traktId, name, it.originalImageUrl))
+                                                onNavigate(
+                                                    Destinations.PersonDetail(
+                                                        personId = traktId,
+                                                        personName = name,
+                                                        personImageUrl = it.originalImageUrl,
+                                                        source = "episode_crew",
+                                                    ),
+                                                )
                                             }
                                         }
                                     }
@@ -292,7 +318,15 @@ fun CastRow(cast: List<TraktCast>, onPersonClick: (TraktCast) -> Unit) {
                     name = star.name,
                     role = star.character,
                     originalImageUrl = star.originalImageUrl,
-                    onClick = { onPersonClick(star) }
+                    imageModifier =
+                        Modifier.sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.personAvatar(
+                                personId = star.traktId?.toString(),
+                                source = "episode_cast",
+                            ),
+                            clipShape = CircleShape,
+                        ),
+                    onClick = { onPersonClick(star) },
                 )
             }
         }
@@ -317,7 +351,15 @@ fun GuestStarsRow(guestStars: List<TraktCast>, onPersonClick: (TraktCast) -> Uni
                     name = star.name,
                     role = star.character,
                     originalImageUrl = star.originalImageUrl,
-                    onClick = { onPersonClick(star) }
+                    imageModifier =
+                        Modifier.sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.personAvatar(
+                                personId = star.traktId?.toString(),
+                                source = "episode_guest",
+                            ),
+                            clipShape = CircleShape,
+                        ),
+                    onClick = { onPersonClick(star) },
                 )
             }
         }
@@ -342,7 +384,15 @@ fun CrewRow(crew: List<TraktCrew>, onPersonClick: (TraktCrew) -> Unit) {
                     name = member.name,
                     role = member.job,
                     originalImageUrl = member.originalImageUrl,
-                    onClick = { onPersonClick(member) }
+                    imageModifier =
+                        Modifier.sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.personAvatar(
+                                personId = member.traktId?.toString(),
+                                source = "episode_crew",
+                            ),
+                            clipShape = CircleShape,
+                        ),
+                    onClick = { onPersonClick(member) },
                 )
             }
         }

@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -107,7 +108,7 @@ fun TraktAccountScreen(
     code: String? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    val watchlistLazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val watchlistLazyListState = rememberLazyListState()
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }

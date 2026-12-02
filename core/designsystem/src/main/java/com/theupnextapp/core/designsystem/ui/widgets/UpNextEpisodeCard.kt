@@ -44,6 +44,7 @@ fun UpNextEpisodeCard(
     isWatched: Boolean = false,
     imageUrl: String?,
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     onCardClick: () -> Unit = {},
     onMarkAsWatchedClick: () -> Unit = {},
 ) {
@@ -73,7 +74,7 @@ fun UpNextEpisodeCard(
                             .build(),
                     contentDescription = showTitle,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = imageModifier.fillMaxSize(),
                 )
 
                 // Quick Action Overlay Layer

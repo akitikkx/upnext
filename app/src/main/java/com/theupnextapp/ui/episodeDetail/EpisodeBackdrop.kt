@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -28,49 +30,57 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.theupnextapp.R
-import com.theupnextapp.ui.animation.sharedElementIfAvailable
+import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 
+@Suppress("MagicNumber")
 @Composable
 fun EpisodeBackdrop(
     backdropUrl: String?,
     episodeKey: String? = null,
+    scrollOffset: Int = 0,
 ) {
     if (!backdropUrl.isNullOrEmpty()) {
-        AsyncImage(
-            model =
-                ImageRequest.Builder(LocalContext.current)
-                    .data(backdropUrl)
-                    .crossfade(true)
-                    .build(),
-            contentDescription = stringResource(id = R.string.episode_detail_show_backdrop),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(350.dp)
-                    .then(
-                        if (episodeKey != null) {
-                            Modifier.sharedElementIfAvailable(key = episodeKey)
-                        } else {
-                            Modifier
-                        },
-                    ),
-            contentScale = ContentScale.Crop,
-        )
+        val isReducedMotion = LocalReducedMotion.current
+        val parallaxOffset = if (isReducedMotion) 0f else scrollOffset * 0.35f
+
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .height(350.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors =
-                                listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.background,
-                                ),
-                            startY = 100f,
+                    .clipToBounds(),
+        ) {
+            AsyncImage(
+                model =
+                    ImageRequest.Builder(LocalContext.current)
+                        .data(backdropUrl)
+                        .crossfade(true)
+                        .build(),
+                contentDescription = stringResource(id = R.string.episode_detail_show_backdrop),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(350.dp)
+                        .graphicsLayer {
+                            translationY = parallaxOffset
+                        }
+                        .sharedBoundsIfAvailable(key = episodeKey),
+                contentScale = ContentScale.Crop,
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(350.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Black.copy(alpha = 0.35f),
+                                0.35f to Color.Transparent,
+                                1.0f to MaterialTheme.colorScheme.background,
+                            ),
                         ),
-                    ),
-        )
+            )
+        }
     }
 }
