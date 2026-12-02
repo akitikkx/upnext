@@ -17,8 +17,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,8 +95,11 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.theupnextapp.R
 import com.theupnextapp.core.designsystem.ui.components.SectionHeadingText
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceScale
 import com.theupnextapp.domain.TraktUserListItem
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -388,8 +392,8 @@ fun WatchlistListContent(
 
         AnimatedVisibility(
             visible = showScrollToTop,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn() + scaleIn(initialScale = 0.8f),
+            exit = fadeOut() + scaleOut(targetScale = 0.8f),
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
@@ -425,7 +429,7 @@ fun WatchlistListItemCard(
                 .fillMaxWidth()
                 .height(140.dp)
                 .minimumInteractiveComponentSize()
-                .clickable { onClick() },
+                .bounceClick(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
@@ -440,7 +444,16 @@ fun WatchlistListItemCard(
                         .fillMaxHeight()
                         .aspectRatio(2f / 3f)
                         .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
-                        .background(Color.DarkGray),
+                        .background(Color.DarkGray)
+                        .sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.showHero(
+                                showId = item.tvMazeID?.toString(),
+                                traktId = item.traktID,
+                                imdbId = item.imdbID,
+                                source = "watchlists",
+                            ),
+                            clipShape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
+                        ),
             ) {
                 if (item.originalImageUrl != null) {
                     AsyncImage(
@@ -523,7 +536,7 @@ fun WatchlistListItemCard(
 @Composable
 private fun getLocalizedStatus(status: String?): String {
     if (status == null) return ""
-    return when (status.lowercase(java.util.Locale.ROOT)) {
+    return when (status.lowercase(Locale.ROOT)) {
         "returning series" -> stringResource(R.string.status_returning_series)
         "in production" -> stringResource(R.string.status_in_production)
         "planned" -> stringResource(R.string.status_planned)

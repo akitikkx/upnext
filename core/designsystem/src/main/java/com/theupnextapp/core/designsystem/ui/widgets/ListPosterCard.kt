@@ -57,6 +57,7 @@ fun ListPosterCard(
     itemName: String?,
     itemUrl: String?,
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Card(
@@ -72,7 +73,7 @@ fun ListPosterCard(
                 PosterImage(
                     url = itemUrl,
                     modifier =
-                        Modifier
+                        imageModifier
                             .fillMaxWidth()
                             .height(listPosterHeight),
                 )
@@ -80,7 +81,7 @@ fun ListPosterCard(
                 PosterPlaceholder(
                     initial = itemName?.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                     modifier =
-                        Modifier
+                        imageModifier
                             .fillMaxWidth()
                             .height(listPosterHeight),
                 )

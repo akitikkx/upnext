@@ -111,6 +111,7 @@ sealed interface Destinations {
         val showBackgroundUrl: String? = null,
         val episodeImageUrl: String? = null,
         val isWatched: Boolean? = null,
+        val source: String? = null,
     ) : Destinations {
         fun toArg() =
             EpisodeDetailArg(
@@ -125,6 +126,7 @@ sealed interface Destinations {
                 showBackgroundUrl = showBackgroundUrl,
                 episodeImageUrl = episodeImageUrl,
                 isWatched = isWatched,
+                source = source,
             )
     }
 
@@ -133,12 +135,14 @@ sealed interface Destinations {
         val personId: String,
         val personName: String,
         val personImageUrl: String? = null,
+        val source: String? = null,
     ) : Destinations {
         fun toArg() =
             PersonDetailArg(
                 personId = personId,
                 personName = personName,
                 personImageUrl = personImageUrl,
+                source = source,
             )
     }
 

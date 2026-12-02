@@ -22,6 +22,11 @@
 package com.theupnextapp.ui.explore
 
 import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,10 +80,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.theupnextapp.R
 import com.theupnextapp.core.designsystem.ui.components.PosterImage
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.domain.TraktMostAnticipated
 import com.theupnextapp.domain.TraktPopularShows
 import com.theupnextapp.domain.TrendingShow
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 @ExperimentalMaterial3WindowSizeClassApi
@@ -161,61 +169,85 @@ fun ExploreScreen(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
 
-                if (currentList.isEmpty() && !isOverallLoading) {
-                    ExploreEmptyState(
-                        modifier = Modifier.fillMaxSize(),
-                        onRetry = onRefresh,
-                    )
-                } else {
-                    LazyColumn(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .testTag("explore_grid"),
-                        contentPadding =
-                            PaddingValues(
-                                start = 16.dp + contentPadding.calculateStartPadding(LocalLayoutDirection.current),
-                                end = 16.dp + contentPadding.calculateEndPadding(LocalLayoutDirection.current),
-                                top = 16.dp,
-                                bottom = 16.dp + contentPadding.calculateBottomPadding(),
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        if (currentList.isNotEmpty()) {
-                            val heroShow = currentList.first()
-                            item {
-                                FeaturedShowHero(
-                                    item = heroShow,
-                                    categoryName = tabs[selectedTabIndex].uppercase(),
-                                    onClick = {
-                                        val details = extractShowDetails(heroShow)
-                                        viewModel.onShowClicked(
-                                            title = details.title,
-                                            source = tabs[selectedTabIndex].lowercase(),
-                                            traktId = details.traktId,
-                                        )
-                                        navigateToShowDetails(heroShow, tabs[selectedTabIndex].lowercase(), onNavigate)
-                                    },
-                                )
-                            }
+                val isReducedMotion = LocalReducedMotion.current
+                AnimatedContent(
+                    targetState = selectedTabIndex,
+                    transitionSpec = {
+                        val enterDuration = if (isReducedMotion) 120 else 240
+                        val exitDuration = if (isReducedMotion) 100 else 160
+                        fadeIn(animationSpec = tween(durationMillis = enterDuration)) togetherWith
+                            fadeOut(animationSpec = tween(durationMillis = exitDuration))
+                    },
+                    label = "ExploreTabContent",
+                ) { tabIndex ->
+                    val tabList =
+                        when (tabIndex) {
+                            0 -> trendingShowsList
+                            1 -> popularShowsList
+                            2 -> mostAnticipatedShowsList
+                            else -> emptyList<Any>()
                         }
+                    val tabSource = tabs[tabIndex].lowercase()
 
-                        if (currentList.size > 1) {
-                            item {
-                                val bentoItems = currentList.drop(1).take(5)
-                                BentoBoxGrid(
-                                    items = bentoItems,
-                                    source = tabs[selectedTabIndex].lowercase(),
-                                    onNavigate = onNavigate,
-                                    onShowClicked = { item ->
-                                        val details = extractShowDetails(item)
-                                        viewModel.onShowClicked(
-                                            title = details.title,
-                                            source = tabs[selectedTabIndex].lowercase(),
-                                            traktId = details.traktId,
-                                        )
-                                    },
-                                )
+                    if (tabList.isEmpty() && !isOverallLoading) {
+                        ExploreEmptyState(
+                            modifier = Modifier.fillMaxSize(),
+                            onRetry = onRefresh,
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .testTag("explore_grid"),
+                            contentPadding =
+                                PaddingValues(
+                                    start = 16.dp + contentPadding.calculateStartPadding(LocalLayoutDirection.current),
+                                    end = 16.dp + contentPadding.calculateEndPadding(LocalLayoutDirection.current),
+                                    top = 16.dp,
+                                    bottom = 16.dp + contentPadding.calculateBottomPadding(),
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            if (tabList.isNotEmpty()) {
+                                val heroShow = tabList.first()
+                                val heroSource = "${tabSource}_hero"
+                                item {
+                                    FeaturedShowHero(
+                                        item = heroShow,
+                                        categoryName = tabs[tabIndex].uppercase(),
+                                        source = heroSource,
+                                        onClick = {
+                                            val details = extractShowDetails(heroShow)
+                                            viewModel.onShowClicked(
+                                                title = details.title,
+                                                source = tabSource,
+                                                traktId = details.traktId,
+                                            )
+                                            navigateToShowDetails(heroShow, heroSource, onNavigate)
+                                        },
+                                    )
+                                }
+                            }
+
+                            if (tabList.size > 1) {
+                                item {
+                                    val bentoItems = tabList.drop(1).take(5)
+                                    val bentoSource = "${tabSource}_bento"
+                                    BentoBoxGrid(
+                                        items = bentoItems,
+                                        source = bentoSource,
+                                        onNavigate = onNavigate,
+                                        onShowClicked = { item ->
+                                            val details = extractShowDetails(item)
+                                            viewModel.onShowClicked(
+                                                title = details.title,
+                                                source = tabSource,
+                                                traktId = details.traktId,
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -251,6 +283,7 @@ private fun BentoBoxGrid(
             ) {
                 BentoCard(
                     item = items[0],
+                    source = source,
                     onClick = {
                         onShowClicked(items[0])
                         navigateToShowDetails(items[0], source, onNavigate)
@@ -259,6 +292,7 @@ private fun BentoBoxGrid(
                 )
                 BentoCard(
                     item = items[1],
+                    source = source,
                     onClick = {
                         onShowClicked(items[1])
                         navigateToShowDetails(items[1], source, onNavigate)
@@ -269,6 +303,7 @@ private fun BentoBoxGrid(
         } else if (items.size == 1) {
             BentoCard(
                 item = items[0],
+                source = source,
                 onClick = {
                     onShowClicked(items[0])
                     navigateToShowDetails(items[0], source, onNavigate)
@@ -281,6 +316,7 @@ private fun BentoBoxGrid(
             // Row 2: One wide rectangle
             BentoCard(
                 item = items[2],
+                source = source,
                 onClick = {
                     onShowClicked(items[2])
                     navigateToShowDetails(items[2], source, onNavigate)
@@ -297,6 +333,7 @@ private fun BentoBoxGrid(
             ) {
                 BentoCard(
                     item = items[3],
+                    source = source,
                     onClick = {
                         onShowClicked(items[3])
                         navigateToShowDetails(items[3], source, onNavigate)
@@ -305,6 +342,7 @@ private fun BentoBoxGrid(
                 )
                 BentoCard(
                     item = items[4],
+                    source = source,
                     onClick = {
                         onShowClicked(items[4])
                         navigateToShowDetails(items[4], source, onNavigate)
@@ -315,6 +353,7 @@ private fun BentoBoxGrid(
         } else if (items.size == 4) {
             BentoCard(
                 item = items[3],
+                source = source,
                 onClick = {
                     onShowClicked(items[3])
                     navigateToShowDetails(items[3], source, onNavigate)
@@ -329,33 +368,34 @@ private fun BentoBoxGrid(
 @Composable
 private fun BentoCard(
     item: Any,
+    source: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val title =
-        when (item) {
-            is TrendingShow -> item.title
-            is TraktPopularShows -> item.title
-            is TraktMostAnticipated -> item.title
-            else -> null
-        }
-    val imageUrl =
-        when (item) {
-            is TrendingShow -> item.originalImageUrl ?: item.mediumImageUrl
-            is TraktPopularShows -> item.originalImageUrl ?: item.mediumImageUrl
-            is TraktMostAnticipated -> item.originalImageUrl ?: item.mediumImageUrl
-            else -> null
-        }
+    val details = extractShowDetails(item)
+    val heroKey =
+        SharedTransitionKeys.showHero(
+            showId = details.tvMazeId?.toString(),
+            traktId = details.traktId,
+            imdbId = details.imdbId,
+            source = source,
+        )
 
     Card(
         shape = MaterialTheme.shapes.large,
         modifier = modifier.bounceClick(onClick = onClick).testTag("explore_bento_card"),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (!imageUrl.isNullOrEmpty()) {
+            if (!details.imageUrl.isNullOrEmpty()) {
                 PosterImage(
-                    url = imageUrl,
-                    modifier = Modifier.fillMaxSize(),
+                    url = details.imageUrl,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .sharedBoundsIfAvailable(
+                                key = heroKey,
+                                clipShape = MaterialTheme.shapes.large,
+                            ),
                     height = Dp.Unspecified,
                 )
             }
@@ -371,7 +411,7 @@ private fun BentoCard(
                         ),
             )
             Text(
-                text = title ?: "",
+                text = details.title ?: "",
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -389,26 +429,20 @@ private fun BentoCard(
 private fun FeaturedShowHero(
     item: Any,
     categoryName: String,
+    source: String,
     onClick: () -> Unit,
 ) {
-    val title =
-        when (item) {
-            is TrendingShow -> item.title
-            is TraktPopularShows -> item.title
-            is TraktMostAnticipated -> item.title
-            else -> null
-        }
-    val imageUrl =
-        when (item) {
-            is TrendingShow -> item.originalImageUrl ?: item.mediumImageUrl
-            is TraktPopularShows -> item.originalImageUrl ?: item.mediumImageUrl
-            is TraktMostAnticipated -> item.originalImageUrl ?: item.mediumImageUrl
-            else -> null
-        }
+    val details = extractShowDetails(item)
+    val heroKey =
+        SharedTransitionKeys.showHero(
+            showId = details.tvMazeId?.toString(),
+            traktId = details.traktId,
+            imdbId = details.imdbId,
+            source = source,
+        )
 
     Card(
         shape = MaterialTheme.shapes.extraLarge,
-        onClick = onClick,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -417,10 +451,16 @@ private fun FeaturedShowHero(
                 .bounceClick(onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (!imageUrl.isNullOrEmpty()) {
+            if (!details.imageUrl.isNullOrEmpty()) {
                 PosterImage(
-                    url = imageUrl,
-                    modifier = Modifier.fillMaxSize(),
+                    url = details.imageUrl,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .sharedBoundsIfAvailable(
+                                key = heroKey,
+                                clipShape = MaterialTheme.shapes.extraLarge,
+                            ),
                     height = Dp.Unspecified,
                 )
             }
@@ -462,7 +502,7 @@ private fun FeaturedShowHero(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
                 Text(
-                    text = title ?: "Unknown",
+                    text = details.title ?: "Unknown",
                     color = Color.White,
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.ExtraBold,
@@ -524,24 +564,40 @@ private fun navigateToShowDetails(
 
 private data class ExtractedShowDetails(
     val title: String?,
-    val traktId: Int?
+    val traktId: Int?,
+    val tvMazeId: Int?,
+    val imdbId: String?,
+    val imageUrl: String?,
 )
 
-private fun extractShowDetails(item: Any): ExtractedShowDetails {
-    val title = when (item) {
-        is TrendingShow -> item.title
-        is TraktPopularShows -> item.title
-        is TraktMostAnticipated -> item.title
-        else -> null
+private fun extractShowDetails(item: Any): ExtractedShowDetails =
+    when (item) {
+        is TrendingShow ->
+            ExtractedShowDetails(
+                title = item.title,
+                traktId = if (item.providerId == "trakt") item.id else null,
+                tvMazeId = item.tvMazeID,
+                imdbId = item.imdbID,
+                imageUrl = item.originalImageUrl ?: item.mediumImageUrl,
+            )
+        is TraktPopularShows ->
+            ExtractedShowDetails(
+                title = item.title,
+                traktId = item.traktID,
+                tvMazeId = item.tvMazeID,
+                imdbId = item.imdbID,
+                imageUrl = item.originalImageUrl ?: item.mediumImageUrl,
+            )
+        is TraktMostAnticipated ->
+            ExtractedShowDetails(
+                title = item.title,
+                traktId = item.traktID,
+                tvMazeId = item.tvMazeID,
+                imdbId = item.imdbID,
+                imageUrl = item.originalImageUrl ?: item.mediumImageUrl,
+            )
+        else -> ExtractedShowDetails(null, null, null, null, null)
     }
-    val traktId = when (item) {
-        is TrendingShow -> if (item.providerId == "trakt") item.id else null
-        is TraktPopularShows -> item.traktID
-        is TraktMostAnticipated -> item.traktID
-        else -> null
-    }
-    return ExtractedShowDetails(title, traktId)
-}
 
 @Composable
 private fun ExploreEmptyState(

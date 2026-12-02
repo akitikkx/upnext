@@ -5,7 +5,6 @@ import android.text.format.DateUtils
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -74,11 +73,13 @@ import com.theupnextapp.common.utils.TraktConstants
 import com.theupnextapp.core.designsystem.ui.components.ShimmerAiringSoon
 import com.theupnextapp.core.designsystem.ui.components.ShimmerPosterCardRow
 import com.theupnextapp.core.designsystem.ui.components.ShimmerRecommended
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 import com.theupnextapp.core.designsystem.ui.widgets.ListPosterCard
 import com.theupnextapp.core.designsystem.ui.widgets.UpNextEpisodeCard
 import com.theupnextapp.core.designsystem.ui.widgets.UpNextLandscapeCard
 import com.theupnextapp.navigation.Destinations
-import com.theupnextapp.ui.animation.sharedElementIfAvailable
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.theupnextapp.ui.components.EmptyState
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -207,7 +208,7 @@ fun DashboardScreen(
                                             .fillMaxWidth()
                                             .aspectRatio(2f / 3f)
                                             .testTag("dashboard_show_card")
-                                            .clickable {
+                                            .bounceClick {
                                                 val direction =
                                                     Destinations.ShowDetail(
                                                         source = "today",
@@ -231,7 +232,13 @@ fun DashboardScreen(
                                             modifier =
                                                 Modifier
                                                     .fillMaxSize()
-                                                    .sharedElementIfAvailable(key = "show_hero_${show.showId}"),
+                                                    .sharedBoundsIfAvailable(
+                                                        key = SharedTransitionKeys.showHero(
+                                                            showId = show.showId.toString(),
+                                                            source = "today",
+                                                        ),
+                                                        clipShape = MaterialTheme.shapes.extraLarge,
+                                                    ),
                                         )
                                         Box(
                                             modifier =
@@ -329,16 +336,17 @@ fun DashboardScreen(
                                 ListPosterCard(
                                     itemName = show.title,
                                     itemUrl = show.originalImageUrl ?: show.mediumImageUrl,
-                                    modifier =
-                                        Modifier
-                                            .testTag("anticipated_show_card")
-                                            .then(
-                                                if (show.tvMazeID != null) {
-                                                    Modifier.sharedElementIfAvailable(key = "show_hero_${show.tvMazeID}")
-                                                } else {
-                                                    Modifier
-                                                },
+                                    modifier = Modifier.testTag("anticipated_show_card"),
+                                    imageModifier =
+                                        Modifier.sharedBoundsIfAvailable(
+                                            key = SharedTransitionKeys.showHero(
+                                                showId = show.tvMazeID?.toString(),
+                                                traktId = show.traktID,
+                                                imdbId = show.imdbID,
+                                                source = "anticipated",
                                             ),
+                                            clipShape = MaterialTheme.shapes.large,
+                                        ),
                                     onClick = {
                                         val direction =
                                             Destinations.ShowDetail(
@@ -436,6 +444,17 @@ fun DashboardScreen(
                                     progressPercentage = item.progress,
                                     imageUrl = imageUrl,
                                     modifier = Modifier.fillMaxWidth().testTag("up_next_card_$page"),
+                                    imageModifier =
+                                        Modifier.sharedBoundsIfAvailable(
+                                            key = SharedTransitionKeys.episodeHero(
+                                                showTraktId = traktId,
+                                                showId = tvmazeId,
+                                                seasonNumber = season ?: 0,
+                                                episodeNumber = number ?: 0,
+                                                source = "up_next",
+                                            ),
+                                            clipShape = RoundedCornerShape(12.dp),
+                                        ),
                                     onCardClick = {
                                         val direction =
                                             Destinations.EpisodeDetail(
@@ -449,6 +468,7 @@ fun DashboardScreen(
                                                 showImageUrl = imageUrl,
                                                 episodeImageUrl = imageUrl,
                                                 isWatched = false,
+                                                source = "up_next",
                                             )
                                         onNavigate(direction)
                                     },
@@ -555,14 +575,17 @@ fun DashboardScreen(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .testTag("airing_soon_card_$page")
-                                            .then(
-                                                if (tvmazeId != null) {
-                                                    Modifier.sharedElementIfAvailable(key = "show_hero_$tvmazeId")
-                                                } else {
-                                                    Modifier
-                                                },
+                                            .testTag("airing_soon_card_$page"),
+                                    imageModifier =
+                                        Modifier.sharedBoundsIfAvailable(
+                                            key = SharedTransitionKeys.showHero(
+                                                showId = tvmazeId?.toString(),
+                                                traktId = traktId,
+                                                imdbId = imdbId,
+                                                source = "airing_soon",
                                             ),
+                                            clipShape = RoundedCornerShape(12.dp),
+                                        ),
                                     onCardClick = {
                                         val direction =
                                             Destinations.ShowDetail(
@@ -651,7 +674,7 @@ fun DashboardScreen(
                                     modifier =
                                         Modifier
                                             .width(160.dp)
-                                            .clickable {
+                                            .bounceClick {
                                                 val direction =
                                                     Destinations.EpisodeDetail(
                                                         showTraktId = traktId ?: 0,
@@ -664,6 +687,7 @@ fun DashboardScreen(
                                                         showImageUrl = imageUrl,
                                                         episodeImageUrl = imageUrl,
                                                         isWatched = true,
+                                                        source = "recent_activity",
                                                     )
                                                 onNavigate(direction)
                                             },
@@ -680,7 +704,17 @@ fun DashboardScreen(
                                             Modifier
                                                 .fillMaxWidth()
                                                 .aspectRatio(16f / 9f)
-                                                .clip(RoundedCornerShape(8.dp)),
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .sharedBoundsIfAvailable(
+                                                    key = SharedTransitionKeys.episodeHero(
+                                                        showTraktId = traktId,
+                                                        showId = tvmazeId,
+                                                        seasonNumber = season ?: 0,
+                                                        episodeNumber = number ?: 0,
+                                                        source = "recent_activity",
+                                                    ),
+                                                    clipShape = RoundedCornerShape(8.dp),
+                                                ),
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
@@ -779,7 +813,7 @@ fun DashboardScreen(
                                             .fillMaxWidth()
                                             .aspectRatio(2f / 3f)
                                             .testTag("recommended_card_$page")
-                                            .clickable {
+                                            .bounceClick {
                                                 val direction =
                                                     Destinations.ShowDetail(
                                                         source = "recommended",
@@ -806,12 +840,14 @@ fun DashboardScreen(
                                             modifier =
                                                 Modifier
                                                     .fillMaxSize()
-                                                    .then(
-                                                        if (tvmazeId != null) {
-                                                            Modifier.sharedElementIfAvailable(key = "show_hero_$tvmazeId")
-                                                        } else {
-                                                            Modifier
-                                                        },
+                                                    .sharedBoundsIfAvailable(
+                                                        key = SharedTransitionKeys.showHero(
+                                                            showId = tvmazeId?.toString(),
+                                                            traktId = traktId,
+                                                            imdbId = imdbId,
+                                                            source = "recommended",
+                                                        ),
+                                                        clipShape = MaterialTheme.shapes.extraLarge,
                                                     ),
                                         )
                                         Box(
@@ -865,16 +901,17 @@ fun DashboardScreen(
                             ListPosterCard(
                                 itemName = show.title,
                                 itemUrl = imageUrl,
-                                modifier =
-                                    Modifier
-                                        .testTag("regional_trending_show_card")
-                                        .then(
-                                            if (tvmazeId != null) {
-                                                Modifier.sharedElementIfAvailable(key = "show_hero_$tvmazeId")
-                                            } else {
-                                                Modifier
-                                            },
+                                modifier = Modifier.testTag("regional_trending_show_card"),
+                                imageModifier =
+                                    Modifier.sharedBoundsIfAvailable(
+                                        key = SharedTransitionKeys.showHero(
+                                            showId = tvmazeId?.toString(),
+                                            traktId = show.traktID,
+                                            imdbId = show.imdbID,
+                                            source = "trending_near_you",
                                         ),
+                                        clipShape = MaterialTheme.shapes.large,
+                                    ),
                                 onClick = {
                                     val direction =
                                         Destinations.ShowDetail(

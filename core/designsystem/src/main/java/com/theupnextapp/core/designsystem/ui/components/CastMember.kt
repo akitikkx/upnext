@@ -13,7 +13,6 @@
 package com.theupnextapp.core.designsystem.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 
 @Composable
 fun CastMember(
@@ -45,7 +45,8 @@ fun CastMember(
     role: String?,
     originalImageUrl: String? = null,
     onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -53,11 +54,11 @@ fun CastMember(
             .width(100.dp)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable { onClick() }
+                    Modifier.bounceClick(onClick = onClick)
                 } else {
                     Modifier
-                }
-            )
+                },
+            ),
     ) {
         if (!originalImageUrl.isNullOrEmpty()) {
             val imageUrl = if (originalImageUrl.startsWith("/")) {
@@ -71,7 +72,7 @@ fun CastMember(
                     .crossfade(true)
                     .build(),
                 contentDescription = name,
-                modifier = Modifier
+                modifier = imageModifier
                     .height(100.dp)
                     .width(100.dp)
                     .clip(CircleShape)
@@ -84,7 +85,7 @@ fun CastMember(
                             .width(100.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant,
-                                shape = CircleShape
+                                shape = CircleShape,
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -99,7 +100,7 @@ fun CastMember(
             )
         } else {
             Box(
-                modifier = Modifier
+                modifier = imageModifier
                     .height(100.dp)
                     .width(100.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape),

@@ -22,10 +22,6 @@
 package com.theupnextapp.ui.showSeasons
 
 import androidx.activity.compose.ReportDrawnWhen
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,10 +83,12 @@ import com.theupnextapp.core.designsystem.ui.components.AnimatedWatchedToggleBut
 import com.theupnextapp.core.designsystem.ui.components.PosterImage
 import com.theupnextapp.core.designsystem.ui.components.ShimmerSeasons
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceScale
 import com.theupnextapp.domain.ShowDetailArg
 import com.theupnextapp.domain.ShowSeason
 import com.theupnextapp.navigation.Destinations
-import com.theupnextapp.ui.animation.sharedElementIfAvailable
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 
 @ExperimentalMaterial3Api
 @Composable
@@ -118,6 +116,9 @@ fun ShowSeasonsScreen(
                 showSeasonsList.value?.let {
                     ShowSeasons(
                         showId = showDetailArg.showId,
+                        showTraktId = showDetailArg.showTraktId,
+                        imdbId = showDetailArg.imdbID,
+                        source = showDetailArg.source,
                         showTitle = showDetailArg.showTitle,
                         showBackgroundUrl = showDetailArg.showBackgroundUrl ?: showDetailArg.showImageUrl,
                         list = it,
@@ -169,6 +170,9 @@ fun ShowSeasonsScreen(
 @Composable
 fun ShowSeasons(
     showId: String? = null,
+    showTraktId: Int? = null,
+    imdbId: String? = null,
+    source: String? = null,
     showTitle: String? = null,
     showBackgroundUrl: String? = null,
     list: List<ShowSeason>,
@@ -178,103 +182,98 @@ fun ShowSeasons(
     onToggleWatched: (ShowSeason) -> Unit = {},
     onClick: (item: ShowSeason) -> Unit,
 ) {
+    val showHeroKey =
+        SharedTransitionKeys.showHero(
+            showId = showId,
+            traktId = showTraktId,
+            imdbId = imdbId,
+            source = source,
+        )
+
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
-            AnimatedVisibility(
-                visible = true,
-                enter =
-                    fadeIn(animationSpec = tween(700)) +
-                        slideInVertically(
-                            initialOffsetY = { -50 },
-                            animationSpec = tween(700),
-                        ),
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(260.dp),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(260.dp),
-                ) {
-                    showBackgroundUrl?.let { url ->
-                        Image(
-                            painter =
-                                rememberAsyncImagePainter(
-                                    ImageRequest.Builder(LocalContext.current)
-                                        .data(url)
-                                        .crossfade(true)
-                                        .build(),
-                                ),
-                            contentDescription = showTitle ?: "Show background backdrop",
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.TopCenter,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .then(
-                                        if (!showId.isNullOrEmpty()) {
-                                            Modifier.sharedElementIfAvailable(key = "show_hero_$showId")
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                        )
-                    }
-                    Box(
+                showBackgroundUrl?.let { url ->
+                    Image(
+                        painter =
+                            rememberAsyncImagePainter(
+                                ImageRequest.Builder(LocalContext.current)
+                                    .data(url)
+                                    .crossfade(true)
+                                    .build(),
+                            ),
+                        contentDescription = showTitle ?: "Show background backdrop",
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors =
-                                            listOf(
-                                                Color.Transparent,
-                                                MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
-                                                MaterialTheme.colorScheme.background,
-                                            ),
-                                    ),
+                                .sharedBoundsIfAvailable(
+                                    key = showHeroKey,
+                                    alignment = Alignment.TopCenter,
                                 ),
                     )
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier =
-                            Modifier
-                                .padding(
-                                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
-                                    start = 16.dp,
-                                )
-                                .background(color = Color.Black.copy(alpha = 0.5f), shape = CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.White,
-                        )
-                    }
-                    Column(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(16.dp),
-                    ) {
-                        showTitle?.let { title ->
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.minimumInteractiveComponentSize().clickable { onShowTitleClick() },
+                }
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors =
+                                        listOf(
+                                            Color.Transparent,
+                                            MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
+                                            MaterialTheme.colorScheme.background,
+                                        ),
+                                ),
+                            ),
+                )
+                IconButton(
+                    onClick = onBackClick,
+                    modifier =
+                        Modifier
+                            .padding(
+                                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
+                                start = 16.dp,
                             )
-                        }
+                            .background(color = Color.Black.copy(alpha = 0.5f), shape = CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                    )
+                }
+                Column(
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(16.dp),
+                ) {
+                    showTitle?.let { title ->
                         Text(
-                            text = stringResource(id = R.string.btn_show_detail_seasons),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                            text = title,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.minimumInteractiveComponentSize().clickable { onShowTitleClick() },
                         )
                     }
+                    Text(
+                        text = stringResource(id = R.string.btn_show_detail_seasons),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                    )
                 }
             }
         }
@@ -290,6 +289,8 @@ fun ShowSeasons(
             ) {
                 ShowSeasonCard(
                     item = showSeason,
+                    showId = showId,
+                    showTraktId = showTraktId,
                     fallbackImageUrl = showBackgroundUrl,
                     isAuthorizedOnTrakt = isAuthorizedOnTrakt,
                     onToggleWatched = { onToggleWatched(showSeason) },
@@ -305,6 +306,8 @@ fun ShowSeasons(
 @Composable
 fun ShowSeasonCard(
     item: ShowSeason,
+    showId: String? = null,
+    showTraktId: Int? = null,
     fallbackImageUrl: String? = null,
     isAuthorizedOnTrakt: Boolean = false,
     onToggleWatched: () -> Unit = {},
@@ -329,7 +332,12 @@ fun ShowSeasonCard(
         ) {
             val imageUrl = item.originalImageUrl ?: fallbackImageUrl
             imageUrl?.let { url ->
-                val seasonKey = item.seasonNumber?.toString() ?: item.id?.takeIf { it > 0 }?.toString()
+                val seasonKey =
+                    SharedTransitionKeys.seasonHero(
+                        showId = showId,
+                        traktId = showTraktId,
+                        seasonNumber = item.seasonNumber,
+                    )
                 PosterImage(
                     url = url,
                     modifier =
@@ -338,12 +346,10 @@ fun ShowSeasonCard(
                             .clip(RoundedCornerShape(8.dp))
                             .width(dimensionResource(id = R.dimen.compose_search_poster_width))
                             .height(dimensionResource(id = R.dimen.compose_search_poster_height))
-                            .then(
-                                if (seasonKey != null) {
-                                    Modifier.sharedElementIfAvailable(key = "season_hero_$seasonKey")
-                                } else {
-                                    Modifier
-                                },
+                            .sharedBoundsIfAvailable(
+                                key = seasonKey,
+                                clipShape = RoundedCornerShape(8.dp),
+                                alignment = Alignment.TopCenter,
                             ),
                     alignment = Alignment.TopCenter,
                 )
@@ -444,7 +450,7 @@ fun ShowSeasonCard(
                         modifier =
                             Modifier
                                 .padding(top = 8.dp)
-                                .bounceClick(onClick = onToggleWatched)
+                                .bounceScale()
                                 .testTag("season_watched_button_${item.seasonNumber}"),
                         colors =
                             if (item.isWatched == true) {

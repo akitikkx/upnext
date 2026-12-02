@@ -4,7 +4,11 @@ appId: com.theupnextapp
 - launchApp:
     clearState: true
 
-# 2. Skip onboarding if visible
+# 2. Wait for initial screen and skip onboarding if visible
+- extendedWaitUntil:
+    visible: "Skip|Tonight on TV"
+    timeout: 15000
+
 - runFlow:
     when:
       visible: "Skip"

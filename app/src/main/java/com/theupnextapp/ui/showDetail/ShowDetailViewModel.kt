@@ -793,7 +793,13 @@ class ShowDetailViewModel
 
         fun onSimilarShowClicked(show: TraktRelatedShows) {
             viewModelScope.launch(Dispatchers.IO) {
-                launchShowDetail(show.imdbID, show.title, show.traktID)
+                launchShowDetail(
+                    imdbId = show.imdbID,
+                    title = show.title,
+                    traktId = show.traktID,
+                    imageUrl = show.originalImageUrl ?: show.mediumImageUrl,
+                    backgroundUrl = show.mediumImageUrl,
+                )
             }
         }
 
@@ -801,6 +807,8 @@ class ShowDetailViewModel
             imdbId: String?,
             title: String?,
             traktId: Int?,
+            imageUrl: String? = null,
+            backgroundUrl: String? = null,
         ) {
             if (!imdbId.isNullOrEmpty()) {
                 _uiState.update { it.copy(isSimilarShowsLoading = true) }
@@ -810,10 +818,11 @@ class ShowDetailViewModel
                             val tvMazeId = result.data.id
                             val arg =
                                 ShowDetailArg(
+                                    source = "similar",
                                     showId = tvMazeId.toString(),
                                     showTitle = title,
-                                    showImageUrl = null,
-                                    showBackgroundUrl = null,
+                                    showImageUrl = imageUrl,
+                                    showBackgroundUrl = backgroundUrl,
                                     imdbID = imdbId,
                                     isAuthorizedOnTrakt = false,
                                     showTraktId = traktId,

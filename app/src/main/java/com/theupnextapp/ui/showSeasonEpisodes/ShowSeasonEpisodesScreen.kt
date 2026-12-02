@@ -22,10 +22,6 @@
 package com.theupnextapp.ui.showSeasonEpisodes
 
 import androidx.activity.compose.ReportDrawnWhen
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,7 +83,8 @@ import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 import com.theupnextapp.domain.ShowSeasonEpisode
 import com.theupnextapp.domain.ShowSeasonEpisodesArg
 import com.theupnextapp.navigation.Destinations
-import com.theupnextapp.ui.animation.sharedElementIfAvailable
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import org.jsoup.Jsoup
 
 @ExperimentalMaterial3Api
@@ -120,6 +117,8 @@ fun ShowSeasonEpisodesScreen(
                 seasonNumber.value?.let { season ->
                     episodeList.value?.let { episodes ->
                         ShowSeasonEpisodes(
+                            showId = showSeasonEpisodesArg.showId,
+                            showTraktId = showSeasonEpisodesArg.showTraktId,
                             showTitle = showSeasonEpisodesArg.showTitle,
                             showImageUrl = showSeasonEpisodesArg.showImageUrl,
                             seasonNumber = season,
@@ -152,6 +151,7 @@ fun ShowSeasonEpisodesScreen(
                                             showBackgroundUrl = showSeasonEpisodesArg.showBackgroundUrl,
                                             episodeImageUrl = episode.originalImageUrl, // Inject specific episode image
                                             isWatched = episode.isWatched,
+                                            source = "season_episodes",
                                         ),
                                     )
                                 }
@@ -187,6 +187,8 @@ fun ShowSeasonEpisodesScreen(
 @ExperimentalMaterial3Api
 @Composable
 fun ShowSeasonEpisodes(
+    showId: Int? = null,
+    showTraktId: Int? = null,
     showTitle: String? = null,
     showImageUrl: String? = null,
     seasonNumber: Int,
@@ -203,95 +205,93 @@ fun ShowSeasonEpisodes(
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item {
-                AnimatedVisibility(
-                    visible = true,
-                    enter =
-                        fadeIn(animationSpec = tween(700)) +
-                            slideInVertically(
-                                initialOffsetY = { -50 },
-                                animationSpec = tween(700),
-                            ),
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(260.dp),
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(260.dp),
-                    ) {
-                        showImageUrl?.let { url ->
-                            val seasonHeroKey = "season_hero_$seasonNumber"
-                            Image(
-                                painter =
-                                    rememberAsyncImagePainter(
-                                        ImageRequest.Builder(LocalContext.current)
-                                            .data(url)
-                                            .crossfade(true)
-                                            .build(),
-                                    ),
-                                contentDescription = showTitle,
-                                contentScale = ContentScale.Crop,
-                                alignment = Alignment.TopCenter,
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .sharedElementIfAvailable(key = seasonHeroKey),
+                    showImageUrl?.let { url ->
+                        val seasonHeroKey =
+                            SharedTransitionKeys.seasonHero(
+                                showId = showId?.toString(),
+                                traktId = showTraktId,
+                                seasonNumber = seasonNumber,
                             )
-                        }
-                        Box(
+                        Image(
+                            painter =
+                                rememberAsyncImagePainter(
+                                    ImageRequest.Builder(LocalContext.current)
+                                        .data(url)
+                                        .crossfade(true)
+                                        .build(),
+                                ),
+                            contentDescription = showTitle,
+                            contentScale = ContentScale.Crop,
+                            alignment = Alignment.TopCenter,
                             modifier =
                                 Modifier
                                     .fillMaxSize()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colors =
-                                                listOf(
-                                                    Color.Transparent,
-                                                    MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
-                                                    MaterialTheme.colorScheme.background,
-                                                ),
-                                        ),
+                                    .sharedBoundsIfAvailable(
+                                        key = seasonHeroKey,
+                                        alignment = Alignment.TopCenter,
                                     ),
                         )
-                        IconButton(
-                            onClick = onBackClick,
-                            modifier =
-                                Modifier
-                                    .padding(
-                                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
-                                        start = 16.dp,
-                                    )
-                                    .background(color = Color.Black.copy(alpha = 0.5f), shape = CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color.White,
-                            )
-                        }
-                        Column(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(16.dp),
-                        ) {
-                            showTitle?.let { title ->
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.minimumInteractiveComponentSize().clickable { onShowTitleClick() },
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors =
+                                            listOf(
+                                                Color.Transparent,
+                                                MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
+                                                MaterialTheme.colorScheme.background,
+                                            ),
+                                    ),
+                                ),
+                    )
+                    IconButton(
+                        onClick = onBackClick,
+                        modifier =
+                            Modifier
+                                .padding(
+                                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
+                                    start = 16.dp,
                                 )
-                            }
+                                .background(color = Color.Black.copy(alpha = 0.5f), shape = CircleShape),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White,
+                        )
+                    }
+                    Column(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(16.dp),
+                    ) {
+                        showTitle?.let { title ->
                             Text(
-                                text = stringResource(id = R.string.show_detail_season_and_number, seasonNumber.toString()),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                                text = title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.minimumInteractiveComponentSize().clickable { onShowTitleClick() },
                             )
                         }
+                        Text(
+                            text = stringResource(id = R.string.show_detail_season_and_number, seasonNumber.toString()),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                        )
                     }
                 }
             }
@@ -326,10 +326,15 @@ fun ShowSeasonEpisodes(
                 }
             }
 
-            items(list) { episode ->
-                Box(modifier = Modifier.padding(horizontal = 8.dp)) {
+            items(
+                items = list,
+                key = { "${it.season}_${it.number}_${it.id}" },
+            ) { episode ->
+                Box(modifier = Modifier.animateItem().padding(horizontal = 8.dp)) {
                     ShowSeasonEpisodeCard(
                         item = episode,
+                        showId = showId,
+                        showTraktId = showTraktId,
                         onToggleWatched = onToggleWatched,
                         onEpisodeClick = onEpisodeClick,
                         isAuthorizedOnTrakt = isAuthorizedOnTrakt,
@@ -344,6 +349,8 @@ fun ShowSeasonEpisodes(
 @Composable
 fun ShowSeasonEpisodeCard(
     item: ShowSeasonEpisode,
+    showId: Int? = null,
+    showTraktId: Int? = null,
     onToggleWatched: (ShowSeasonEpisode) -> Unit = {},
     onEpisodeClick: (ShowSeasonEpisode) -> Unit = {},
     isAuthorizedOnTrakt: Boolean = false,
@@ -370,14 +377,24 @@ fun ShowSeasonEpisodeCard(
             horizontalAlignment = Alignment.Start,
         ) {
             item.originalImageUrl?.let { url ->
-                val episodeKey = "episode_hero_s${item.season}_e${item.number}"
+                val episodeKey =
+                    SharedTransitionKeys.episodeHero(
+                        showTraktId = showTraktId,
+                        showId = showId,
+                        seasonNumber = item.season,
+                        episodeNumber = item.number,
+                        source = "season_episodes",
+                    )
                 PosterImage(
                     url = url,
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .height(dimensionResource(id = R.dimen.show_season_episode_poster_height))
-                            .sharedElementIfAvailable(key = episodeKey),
+                            .sharedBoundsIfAvailable(
+                                key = episodeKey,
+                                clipShape = MaterialTheme.shapes.large,
+                            ),
                 )
             }
 

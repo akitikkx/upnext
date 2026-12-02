@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.theupnextapp.core.designsystem.R
 import com.theupnextapp.core.designsystem.ui.components.PosterImage
 import com.theupnextapp.core.designsystem.ui.models.getNameAndReleaseYearResource
+import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
 import com.theupnextapp.domain.ShowSearch
 
 @ExperimentalMaterial3Api
@@ -50,6 +51,7 @@ import com.theupnextapp.domain.ShowSearch
 fun SearchListCard(
     item: ShowSearch,
     modifier: Modifier = Modifier,
+    imageModifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Card(
@@ -57,15 +59,15 @@ fun SearchListCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-        onClick = onClick,
+                .padding(4.dp)
+                .bounceClick(onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             item.originalImageUrl?.let { url ->
                 PosterImage(
                     url = url,
                     modifier =
-                        Modifier
+                        imageModifier
                             .width(dimensionResource(id = R.dimen.compose_search_poster_width))
                             .height(dimensionResource(id = R.dimen.compose_search_poster_height)),
                 )

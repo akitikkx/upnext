@@ -36,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.runtime.Composable
@@ -53,6 +54,8 @@ import com.theupnextapp.core.designsystem.ui.components.SectionHeadingText
 import com.theupnextapp.core.designsystem.ui.widgets.ListPosterCard
 import com.theupnextapp.domain.ScheduleShow
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class,
@@ -105,10 +108,11 @@ fun ScheduleScreen(
                         ShowsRow(
                             list = list,
                             rowTitle = stringResource(id = R.string.title_yesterday_shows),
+                            source = "schedule_yesterday",
                         ) {
                             onNavigate(
                                 Destinations.ShowDetail(
-                                    source = "dashboard",
+                                    source = "schedule_yesterday",
                                     showId = it.showId.toString(),
                                     showTitle = it.name,
                                     showImageUrl = it.originalImage,
@@ -128,10 +132,11 @@ fun ScheduleScreen(
                         ShowsRow(
                             list = list,
                             rowTitle = stringResource(id = R.string.title_today_shows),
+                            source = "schedule_today",
                         ) {
                             onNavigate(
                                 Destinations.ShowDetail(
-                                    source = "dashboard",
+                                    source = "schedule_today",
                                     showId = it.showId.toString(),
                                     showTitle = it.name,
                                     showImageUrl = it.originalImage,
@@ -151,10 +156,11 @@ fun ScheduleScreen(
                         ShowsRow(
                             list = list,
                             rowTitle = stringResource(id = R.string.title_tomorrow_shows),
+                            source = "schedule_tomorrow",
                         ) {
                             onNavigate(
                                 Destinations.ShowDetail(
-                                    source = "dashboard",
+                                    source = "schedule_tomorrow",
                                     showId = it.showId.toString(),
                                     showTitle = it.name,
                                     showImageUrl = it.originalImage,
@@ -189,6 +195,7 @@ fun ShowsRow(
     list: List<ScheduleShow>,
     rowTitle: String,
     modifier: Modifier = Modifier,
+    source: String? = null,
     onClick: (item: ScheduleShow) -> Unit,
 ) {
     val state = rememberLazyListState()
@@ -205,6 +212,14 @@ fun ShowsRow(
                     itemName = show.name,
                     itemUrl = show.originalImage,
                     modifier = Modifier.testTag("show_item"),
+                    imageModifier =
+                        Modifier.sharedBoundsIfAvailable(
+                            key = SharedTransitionKeys.showHero(
+                                showId = show.showId.toString(),
+                                source = source,
+                            ),
+                            clipShape = MaterialTheme.shapes.large,
+                        ),
                 ) {
                     onClick(show)
                 }
