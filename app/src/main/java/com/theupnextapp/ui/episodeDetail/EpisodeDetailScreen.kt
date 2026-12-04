@@ -92,6 +92,7 @@ import com.theupnextapp.domain.TraktCast
 import com.theupnextapp.domain.TraktCrew
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.renderInSharedTransitionOverlayIfAvailable
 import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.valentinilk.shimmer.shimmer
 import java.text.NumberFormat
@@ -284,6 +285,7 @@ fun EpisodeDetailScreen(
                 onClick = onBack,
                 modifier =
                     Modifier
+                        .renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 1f)
                         .padding(
                             top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
                             start = 16.dp,

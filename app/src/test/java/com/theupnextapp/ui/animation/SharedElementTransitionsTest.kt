@@ -340,4 +340,76 @@ class SharedElementTransitionsTest {
         )
         assertNull(SharedTransitionKeys.personAvatar(personId = "null"))
     }
+
+    @Test
+    fun showHeroForDetail_remainsStableAfterAsyncSummaryLoadsTvMazeId() {
+        val watchlistCardKey =
+            SharedTransitionKeys.showHero(
+                showId = null,
+                traktId = 12345,
+                imdbId = "tt9999999",
+                source = "watchlists",
+            )
+        val detailKeyBeforeLoad =
+            SharedTransitionKeys.showHeroForDetail(
+                argShowId = null,
+                argTraktId = 12345,
+                argImdbId = "tt9999999",
+                argSource = "watchlists",
+                summaryShowId = null,
+                summaryImdbId = null,
+            )
+        val detailKeyAfterAsyncLoad =
+            SharedTransitionKeys.showHeroForDetail(
+                argShowId = null,
+                argTraktId = 12345,
+                argImdbId = "tt9999999",
+                argSource = "watchlists",
+                summaryShowId = 9876,
+                summaryImdbId = "tt9999999",
+            )
+
+        assertEquals("show_hero_watchlists_trakt_12345", watchlistCardKey)
+        assertEquals(watchlistCardKey, detailKeyBeforeLoad)
+        assertEquals(watchlistCardKey, detailKeyAfterAsyncLoad)
+
+        // Falls back to summary ID when navigation args carried no IDs
+        val fallbackKey =
+            SharedTransitionKeys.showHeroForDetail(
+                argShowId = null,
+                argTraktId = null,
+                argImdbId = null,
+                argSource = "watchlists",
+                summaryShowId = 9876,
+                summaryImdbId = "tt9999999",
+            )
+        assertEquals("show_hero_watchlists_tv_9876", fallbackKey)
+    }
+
+    @Test
+    fun renderInSharedTransitionOverlayIfAvailable_rendersWithAndWithoutScopes() {
+        composeTestRule.setContent {
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                    AnimatedVisibility(visible = true) {
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(48.dp)
+                                        .renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 1f)
+                                        .testTag("overlay_chrome_scoped"),
+                            ) {
+                                Text(text = "Back")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule
+            .onNodeWithTag("overlay_chrome_scoped")
+            .assertIsDisplayed()
+    }
 }

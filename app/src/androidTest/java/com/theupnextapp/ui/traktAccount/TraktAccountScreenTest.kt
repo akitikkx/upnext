@@ -280,4 +280,51 @@ class TraktAccountScreenTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         rule.onNodeWithText(context.getString(R.string.title_favorites_list), substring = true).assertIsDisplayed()
     }
+
+    @Test
+    fun accountContent_silentRefreshWithCachedItems_keepsWatchlistDisplayed() {
+        val cachedShows =
+            listOf(
+                TraktUserListItem(
+                    id = 1,
+                    traktID = 101,
+                    title = "Severance",
+                    originalImageUrl = "",
+                    mediumImageUrl = "",
+                    imdbID = "tt11280740",
+                    slug = "severance",
+                    tmdbID = 95396,
+                    tvdbID = 371980,
+                    tvMazeID = null,
+                    year = "2022",
+                    network = "Apple TV+",
+                    status = "Returning Series",
+                    rating = 8.7,
+                ),
+            )
+
+        rule.setContent {
+            AccountContent(
+                traktAuthState = TraktAuthState.LoggedIn,
+                watchlistShowsList = cachedShows,
+                isWatchlistShowsEmpty = false,
+                isLoadingConnection = false,
+                isLoadingWatchlists = true,
+                isDisconnecting = false,
+                watchlistSearchQuery = "",
+                watchlistSortOption = WatchlistSortOption.ADDED,
+                watchlistLazyListState = rememberLazyListState(),
+                isPullRefreshing = false,
+                onSearchQueryChange = {},
+                onSortOptionChange = {},
+                onRefreshWatchlist = {},
+                onConnectToTraktClick = {},
+                onWatchlistClick = {},
+                onRemoveItem = {},
+                onLogoutClick = {},
+            )
+        }
+
+        rule.onNodeWithText("Severance").assertIsDisplayed()
+    }
 }

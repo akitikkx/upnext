@@ -56,7 +56,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -233,6 +235,7 @@ fun MainScreen(
     ) {
         val isReducedMotion = LocalReducedMotion.current
         val isSinglePane = scaffoldDirective.maxHorizontalPartitions == 1
+        val listPaneStateHolder = rememberSaveableStateHolder()
         val paneEnterTransition = fadeIn(animationSpec = tween(durationMillis = if (isReducedMotion) 150 else 320))
         val paneExitTransition = fadeOut(animationSpec = tween(durationMillis = if (isReducedMotion) 150 else 260))
 
@@ -255,6 +258,7 @@ fun MainScreen(
                             ) {
                                 ListPaneContent(
                                     currentListSection = currentListSection,
+                                    saveableStateHolder = listPaneStateHolder,
                                     onNavigate = { backStack.add(it) },
                                     onSettingsClick = { backStack.add(Destinations.Settings) },
                                     onBackToDashboard = { currentListSection = NavigationDestination.Dashboard },
@@ -319,6 +323,7 @@ fun MainScreen(
 @Composable
 private fun ListPaneContent(
     currentListSection: NavigationDestination,
+    saveableStateHolder: SaveableStateHolder,
     onNavigate: (Destinations) -> Unit,
     onSettingsClick: () -> Unit,
     onBackToDashboard: () -> Unit,
@@ -352,33 +357,35 @@ private fun ListPaneContent(
             },
             label = "ListSectionTransition",
         ) { section ->
-            when (section) {
-                NavigationDestination.Dashboard -> DashboardScreen(
-                    onNavigate = onNavigate,
-                    contentPadding = innerPadding,
-                )
-                NavigationDestination.WatchHistory -> WatchHistoryScreen(
-                    onNavigate = onNavigate,
-                    onBack = onBackToDashboard,
-                    contentPadding = innerPadding,
-                )
-                NavigationDestination.Schedule -> ScheduleScreen(
-                    onNavigate = onNavigate,
-                    contentPadding = innerPadding,
-                )
-                NavigationDestination.SearchScreen -> SearchScreen(
-                    onNavigate = onNavigate,
-                    contentPadding = innerPadding,
-                )
-                NavigationDestination.Explore -> ExploreScreen(
-                    onNavigate = onNavigate,
-                    contentPadding = innerPadding,
-                )
-                NavigationDestination.TraktAccount -> TraktAccountScreen(
-                    onNavigate = onNavigate,
-                    code = null,
-                    contentPadding = innerPadding,
-                )
+            saveableStateHolder.SaveableStateProvider(key = section) {
+                when (section) {
+                    NavigationDestination.Dashboard -> DashboardScreen(
+                        onNavigate = onNavigate,
+                        contentPadding = innerPadding,
+                    )
+                    NavigationDestination.WatchHistory -> WatchHistoryScreen(
+                        onNavigate = onNavigate,
+                        onBack = onBackToDashboard,
+                        contentPadding = innerPadding,
+                    )
+                    NavigationDestination.Schedule -> ScheduleScreen(
+                        onNavigate = onNavigate,
+                        contentPadding = innerPadding,
+                    )
+                    NavigationDestination.SearchScreen -> SearchScreen(
+                        onNavigate = onNavigate,
+                        contentPadding = innerPadding,
+                    )
+                    NavigationDestination.Explore -> ExploreScreen(
+                        onNavigate = onNavigate,
+                        contentPadding = innerPadding,
+                    )
+                    NavigationDestination.TraktAccount -> TraktAccountScreen(
+                        onNavigate = onNavigate,
+                        code = null,
+                        contentPadding = innerPadding,
+                    )
+                }
             }
         }
     }

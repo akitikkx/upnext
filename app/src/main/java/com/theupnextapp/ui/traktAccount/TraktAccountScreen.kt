@@ -315,7 +315,7 @@ internal fun AccountContent(
                         onRefresh = onRefreshWatchlist,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
-                        if (!isLoadingWatchlists && !isWatchlistShowsEmpty) {
+                        if (!isWatchlistShowsEmpty) {
                             WatchlistListContent(
                                 watchlistItems = watchlistShowsList,
                                 watchlistSearchQuery = watchlistSearchQuery,
