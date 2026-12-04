@@ -88,6 +88,7 @@ import com.theupnextapp.domain.ShowDetailArg
 import com.theupnextapp.domain.ShowSeason
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.renderInSharedTransitionOverlayIfAvailable
 import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 
 @ExperimentalMaterial3Api
@@ -202,46 +203,51 @@ fun ShowSeasons(
                         .fillMaxWidth()
                         .height(260.dp),
             ) {
-                showBackgroundUrl?.let { url ->
-                    Image(
-                        painter =
-                            rememberAsyncImagePainter(
-                                ImageRequest.Builder(LocalContext.current)
-                                    .data(url)
-                                    .crossfade(true)
-                                    .build(),
-                            ),
-                        contentDescription = showTitle ?: "Show background backdrop",
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.TopCenter,
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .sharedBoundsIfAvailable(
-                                    key = showHeroKey,
-                                    alignment = Alignment.TopCenter,
-                                ),
-                    )
-                }
                 Box(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors =
-                                        listOf(
-                                            Color.Transparent,
-                                            MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
-                                            MaterialTheme.colorScheme.background,
-                                        ),
-                                ),
+                            .sharedBoundsIfAvailable(
+                                key = showHeroKey,
+                                alignment = Alignment.TopCenter,
                             ),
-                )
+                ) {
+                    showBackgroundUrl?.let { url ->
+                        Image(
+                            painter =
+                                rememberAsyncImagePainter(
+                                    ImageRequest.Builder(LocalContext.current)
+                                        .data(url)
+                                        .crossfade(true)
+                                        .build(),
+                                ),
+                            contentDescription = showTitle ?: "Show background backdrop",
+                            contentScale = ContentScale.Crop,
+                            alignment = Alignment.TopCenter,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors =
+                                            listOf(
+                                                Color.Transparent,
+                                                MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
+                                                MaterialTheme.colorScheme.background,
+                                            ),
+                                    ),
+                                ),
+                    )
+                }
                 IconButton(
                     onClick = onBackClick,
                     modifier =
                         Modifier
+                            .renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 1f)
                             .padding(
                                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
                                 start = 16.dp,
@@ -258,6 +264,7 @@ fun ShowSeasons(
                     modifier =
                         Modifier
                             .align(Alignment.BottomStart)
+                            .renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 1f)
                             .padding(16.dp),
                 ) {
                     showTitle?.let { title ->

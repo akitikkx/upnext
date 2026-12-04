@@ -14,6 +14,7 @@ package com.theupnextapp.ui.episodeDetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -51,36 +52,40 @@ fun EpisodeBackdrop(
                     .height(350.dp)
                     .clipToBounds(),
         ) {
-            AsyncImage(
-                model =
-                    ImageRequest.Builder(LocalContext.current)
-                        .data(backdropUrl)
-                        .crossfade(true)
-                        .build(),
-                contentDescription = stringResource(id = R.string.episode_detail_show_backdrop),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(350.dp)
-                        .graphicsLayer {
-                            translationY = parallaxOffset
-                        }
-                        .sharedBoundsIfAvailable(key = episodeKey),
-                contentScale = ContentScale.Crop,
-            )
             Box(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .height(350.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                0.0f to Color.Black.copy(alpha = 0.35f),
-                                0.35f to Color.Transparent,
-                                1.0f to MaterialTheme.colorScheme.background,
+                        .fillMaxSize()
+                        .sharedBoundsIfAvailable(key = episodeKey),
+            ) {
+                AsyncImage(
+                    model =
+                        ImageRequest.Builder(LocalContext.current)
+                            .data(backdropUrl)
+                            .crossfade(true)
+                            .build(),
+                    contentDescription = stringResource(id = R.string.episode_detail_show_backdrop),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                translationY = parallaxOffset
+                            },
+                    contentScale = ContentScale.Crop,
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Black.copy(alpha = 0.35f),
+                                    0.35f to Color.Transparent,
+                                    1.0f to MaterialTheme.colorScheme.background,
+                                ),
                             ),
-                        ),
-            )
+                )
+            }
         }
     }
 }

@@ -443,8 +443,6 @@ fun WatchlistListItemCard(
                     Modifier
                         .fillMaxHeight()
                         .aspectRatio(2f / 3f)
-                        .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
-                        .background(Color.DarkGray)
                         .sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.showHero(
                                 showId = item.tvMazeID?.toString(),
@@ -453,7 +451,9 @@ fun WatchlistListItemCard(
                                 source = "watchlists",
                             ),
                             clipShape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
-                        ),
+                        )
+                        .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
+                        .background(Color.DarkGray),
             ) {
                 if (item.originalImageUrl != null) {
                     AsyncImage(

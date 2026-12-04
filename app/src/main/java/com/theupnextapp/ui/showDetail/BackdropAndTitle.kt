@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -50,6 +51,7 @@ import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.domain.ShowDetailArg
 import com.theupnextapp.domain.ShowDetailSummary
 import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.renderInSharedTransitionOverlayIfAvailable
 import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.theupnextapp.ui.showDetail.BackdropAndTitleConfig.backdropHeight
 
@@ -77,11 +79,13 @@ fun BackdropAndTitle(
         }
 
     val heroKey =
-        SharedTransitionKeys.showHero(
-            showId = showDetailArgs?.showId ?: showSummary?.id?.takeIf { it > 0 }?.toString(),
-            traktId = showDetailArgs?.showTraktId,
-            imdbId = showDetailArgs?.imdbID ?: showSummary?.imdbID,
-            source = showDetailArgs?.source,
+        SharedTransitionKeys.showHeroForDetail(
+            argShowId = showDetailArgs?.showId,
+            argTraktId = showDetailArgs?.showTraktId,
+            argImdbId = showDetailArgs?.imdbID,
+            argSource = showDetailArgs?.source,
+            summaryShowId = showSummary?.id,
+            summaryImdbId = showSummary?.imdbID,
         )
     val isReducedMotion = LocalReducedMotion.current
     val parallaxOffset = if (isReducedMotion) 0f else scrollOffset * 0.35f
@@ -93,43 +97,48 @@ fun BackdropAndTitle(
                 .height(backdropHeight)
                 .clipToBounds(),
     ) {
-        imageUrl?.let {
-            PosterImage(
-                url = it,
-                height = backdropHeight,
-                alignment = Alignment.TopCenter,
-                modifier =
-                    Modifier
-                        .graphicsLayer {
-                            translationY = parallaxOffset
-                        }
-                        .sharedBoundsIfAvailable(
-                            key = heroKey,
-                            alignment = Alignment.TopCenter,
-                        ),
-            )
-        }
-
-        // Top subtle scrim for back button readability + bottom cinematic fade into background
         Box(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .height(backdropHeight)
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.35f),
-                            0.35f to Color.Transparent,
-                            0.70f to MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
-                            1.0f to MaterialTheme.colorScheme.background,
-                        ),
+                    .fillMaxSize()
+                    .sharedBoundsIfAvailable(
+                        key = heroKey,
+                        alignment = Alignment.TopCenter,
                     ),
-        )
+        ) {
+            imageUrl?.let {
+                PosterImage(
+                    url = it,
+                    height = backdropHeight,
+                    alignment = Alignment.TopCenter,
+                    modifier =
+                        Modifier.graphicsLayer {
+                            translationY = parallaxOffset
+                        },
+                )
+            }
+
+            // Top subtle scrim for back button readability + bottom cinematic fade into background
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Black.copy(alpha = 0.35f),
+                                0.35f to Color.Transparent,
+                                0.70f to MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
+                                1.0f to MaterialTheme.colorScheme.background,
+                            ),
+                        ),
+            )
+        }
 
         IconButton(
             onClick = onBack,
             modifier =
                 Modifier
+                    .renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 1f)
                     .padding(
                         top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
                         start = 16.dp,

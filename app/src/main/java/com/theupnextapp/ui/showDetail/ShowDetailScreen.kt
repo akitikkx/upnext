@@ -116,6 +116,7 @@ import com.theupnextapp.domain.TraktShowRating
 import com.theupnextapp.domain.TraktShowStats
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.renderInSharedTransitionOverlayIfAvailable
 import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.launch
@@ -560,11 +561,13 @@ private fun ExpandedDetailArea(
                     ?: uiState.showSummary?.mediumImageUrl
                     ?: showDetailArgs.showBackgroundUrl
                 val expandedHeroKey =
-                    SharedTransitionKeys.showHero(
-                        showId = showDetailArgs.showId ?: uiState.showSummary?.id?.takeIf { it > 0 }?.toString(),
-                        traktId = showDetailArgs.showTraktId,
-                        imdbId = showDetailArgs.imdbID ?: uiState.showSummary?.imdbID,
-                        source = showDetailArgs.source,
+                    SharedTransitionKeys.showHeroForDetail(
+                        argShowId = showDetailArgs.showId,
+                        argTraktId = showDetailArgs.showTraktId,
+                        argImdbId = showDetailArgs.imdbID,
+                        argSource = showDetailArgs.source,
+                        summaryShowId = uiState.showSummary?.id,
+                        summaryImdbId = uiState.showSummary?.imdbID,
                     )
 
                 Box(modifier = Modifier.fillMaxWidth().height(450.dp)) {
@@ -574,15 +577,15 @@ private fun ExpandedDetailArea(
                             modifier =
                                 Modifier
                                     .fillMaxSize()
+                                    .sharedBoundsIfAvailable(
+                                        key = expandedHeroKey,
+                                        clipShape = RoundedCornerShape(bottomEnd = 24.dp, topEnd = 24.dp),
+                                    )
                                     .clip(
                                         RoundedCornerShape(
                                             bottomEnd = 24.dp,
                                             topEnd = 24.dp,
                                         ),
-                                    )
-                                    .sharedBoundsIfAvailable(
-                                        key = expandedHeroKey,
-                                        clipShape = RoundedCornerShape(bottomEnd = 24.dp, topEnd = 24.dp),
                                     ),
                         )
                     }
@@ -590,12 +593,13 @@ private fun ExpandedDetailArea(
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 1f)
                             .padding(16.dp)
                             .background(
                                 color = Color.Black.copy(alpha = 0.5f),
                                 shape = CircleShape
                             )
-                            .align(Alignment.TopStart)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,

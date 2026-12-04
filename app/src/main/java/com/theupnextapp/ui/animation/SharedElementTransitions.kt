@@ -19,6 +19,9 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -74,6 +77,32 @@ object SharedTransitionKeys {
             "show_hero_$canonicalId"
         }
     }
+
+    /**
+     * Resolves a stable [showHero] key for detail screens that never mutates when asynchronous
+     * summary data (such as a TVMaze ID lookup) arrives after Frame 1. Always derives the key
+     * from the originating navigation arguments first so both forward and return transitions match
+     * the source list card 100%, falling back to loaded summary IDs only if the arguments had none.
+     */
+    fun showHeroForDetail(
+        argShowId: String? = null,
+        argTraktId: Int? = null,
+        argImdbId: String? = null,
+        argSource: String? = null,
+        summaryShowId: Int? = null,
+        summaryImdbId: String? = null,
+    ): String? =
+        showHero(
+            showId = argShowId,
+            traktId = argTraktId,
+            imdbId = argImdbId,
+            source = argSource,
+        ) ?: showHero(
+            showId = summaryShowId?.takeIf { it > 0 }?.toString(),
+            traktId = argTraktId,
+            imdbId = summaryImdbId,
+            source = argSource,
+        )
 
     fun seasonHero(
         showId: String? = null,
@@ -178,6 +207,35 @@ fun Modifier.sharedElementIfAvailable(
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = boundsTransform,
             )
+        }
+    }
+}
+
+private const val OVERLAY_CHROME_ENTER_MS = 240
+private const val OVERLAY_CHROME_EXIT_MS = 150
+
+/**
+ * Renders floating overlay chrome (such as back buttons and hero titles) above active shared
+ * element transitions and smoothly crossfades it in/out so it never pops after the hero lands.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.renderInSharedTransitionOverlayIfAvailable(
+    zIndexInOverlay: Float = 1f,
+): Modifier {
+    if (LocalReducedMotion.current) return this
+
+    val sharedTransitionScope = LocalSharedTransitionScope.current ?: return this
+    val animatedVisibilityScope = resolveActiveAnimatedVisibilityScope() ?: return this
+
+    return with(sharedTransitionScope) {
+        with(animatedVisibilityScope) {
+            this@renderInSharedTransitionOverlayIfAvailable
+                .renderInSharedTransitionScopeOverlay(zIndexInOverlay = zIndexInOverlay)
+                .animateEnterExit(
+                    enter = fadeIn(animationSpec = tween(durationMillis = OVERLAY_CHROME_ENTER_MS)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = OVERLAY_CHROME_EXIT_MS)),
+                )
         }
     }
 }
