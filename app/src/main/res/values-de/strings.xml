@@ -150,5 +150,6 @@
     <string name="nav_title_settings">Einstellungen</string>
     <string name="nav_title_account">Konto</string>
     <string name="search_clear_query_description">Suchanfrage löschen</string>
+    <string name="trakt_custom_list_default_description">Serien in dieser benutzerdefinierten Trakt-Liste.</string>
 
 </resources>
