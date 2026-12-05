@@ -693,4 +693,34 @@ class ShowDetailViewModelTest {
             assertEquals("GB", state.watchProviders?.countryCode)
             assertEquals("Now TV", state.watchProviders?.providers?.first()?.name)
         }
+
+    @Test
+    fun `onSimilarShowClicked emits navigateToShowDetail synchronously with scoped source`() {
+        val relatedShow =
+            TraktRelatedShows(
+                id = 2,
+                title = "Second Similar Show",
+                year = "2024",
+                slug = "second-similar-show",
+                traktID = 222,
+                imdbID = "tt0000222",
+                tmdbID = 333,
+                tvdbID = 444,
+                tvMazeID = null,
+                originalImageUrl = "https://example.com/original.jpg",
+                mediumImageUrl = "https://example.com/medium.jpg",
+            )
+
+        viewModel.onSimilarShowClicked(show = relatedShow, source = "similar_tv_100")
+
+        val navArg = viewModel.navigateToShowDetail.value
+        assertNotNull("Navigation should trigger synchronously without waiting on network", navArg)
+        assertEquals("similar_tv_100", navArg?.source)
+        assertEquals(null, navArg?.showId)
+        assertEquals(222, navArg?.showTraktId)
+        assertEquals("tt0000222", navArg?.imdbID)
+        assertEquals("Second Similar Show", navArg?.showTitle)
+        assertEquals("https://example.com/original.jpg", navArg?.showImageUrl)
+        assertFalse(viewModel.uiState.value.isSimilarShowsLoading)
+    }
 }

@@ -137,7 +137,11 @@ fun AppNavigation(
                     entry<Destinations.ShowDetail> { key ->
                         ShowDetailScreen(
                             showDetailArgs = key.toArg(),
-                            onNavigate = { backStack.add(it) },
+                            onNavigate = { destination ->
+                                if (backStack.lastOrNull() != destination) {
+                                    backStack.add(destination)
+                                }
+                            },
                             onBack = onBack,
                         )
                     }
