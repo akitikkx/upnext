@@ -111,7 +111,10 @@ fun ShowSeasonsScreen(
         !showSeasonsList.value.isNullOrEmpty() || isLoading.value == false
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
         Column {
             Box(modifier = Modifier.fillMaxSize()) {
                 showSeasonsList.value?.let {

@@ -259,8 +259,8 @@ fun MainScreen(
                                 ListPaneContent(
                                     currentListSection = currentListSection,
                                     saveableStateHolder = listPaneStateHolder,
-                                    onNavigate = { backStack.add(it) },
-                                    onSettingsClick = { backStack.add(Destinations.Settings) },
+                                    onNavigate = { backStack.pushUnique(it) },
+                                    onSettingsClick = { backStack.pushUnique(Destinations.Settings) },
                                     onBackToDashboard = { currentListSection = NavigationDestination.Dashboard },
                                 )
                             }
@@ -309,6 +309,12 @@ fun MainScreen(
             backStack.clear()
             backStack.add(Destinations.EmptyDetail)
         }
+    }
+}
+
+internal fun MutableList<Any>.pushUnique(destination: Destinations) {
+    if (lastOrNull() != destination) {
+        add(destination)
     }
 }
 

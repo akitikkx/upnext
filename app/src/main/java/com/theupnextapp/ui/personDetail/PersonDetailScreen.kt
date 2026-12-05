@@ -97,6 +97,7 @@ import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.network.models.tmdb.NetworkTmdbPersonProfile
 import com.theupnextapp.network.models.trakt.NetworkTraktPersonResponse
 import com.theupnextapp.ui.animation.SharedTransitionKeys
+import com.theupnextapp.ui.animation.renderInSharedTransitionOverlayIfAvailable
 import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
 import com.theupnextapp.ui.personDetail.PersonDetailViewModel.PersonCreditUiModel
 import com.valentinilk.shimmer.shimmer
@@ -168,6 +169,7 @@ fun PersonDetailScreen(
                             onClick = onBack,
                             modifier =
                                 Modifier
+                                    .renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 1f)
                                     .padding(8.dp)
                                     .background(Color.Black.copy(alpha = 0.5f), shape = CircleShape),
                         ) {
@@ -191,9 +193,14 @@ fun PersonDetailScreen(
                 modifier = Modifier.fillMaxSize(), // Edge to edge Hero rendering
             ) {
                 item {
+                    val fallbackProfileUrl =
+                        uiState.personImages.firstOrNull()?.file_path?.let {
+                            "https://image.tmdb.org/t/p/w500$it"
+                        }
                     PersonProfileHeader(
                         personDetailArg = personDetailArg,
                         personSummary = uiState.personSummary,
+                        fallbackImageUrl = fallbackProfileUrl,
                     )
                 }
 
@@ -360,11 +367,30 @@ fun PersonImageGalleryOverlay(
     }
 }
 
+internal fun resolvePersonImageUrl(
+    primaryUrl: String?,
+    fallbackUrl: String? = null,
+): String? {
+    val candidate = primaryUrl?.takeIf { it.isNotBlank() } ?: fallbackUrl?.takeIf { it.isNotBlank() } ?: return null
+    return if (candidate.startsWith("/")) {
+        "https://image.tmdb.org/t/p/w500$candidate"
+    } else {
+        candidate
+    }
+}
+
 @Composable
 fun PersonProfileHeader(
     personDetailArg: PersonDetailArg,
     personSummary: NetworkTraktPersonResponse?,
+    fallbackImageUrl: String? = null,
 ) {
+    val resolvedImageUrl =
+        resolvePersonImageUrl(
+            primaryUrl = personDetailArg.personImageUrl,
+            fallbackUrl = fallbackImageUrl,
+        )
+
     Box(
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -372,7 +398,7 @@ fun PersonProfileHeader(
         AsyncImage(
             model =
                 ImageRequest.Builder(LocalContext.current)
-                    .data(personDetailArg.personImageUrl)
+                    .data(resolvedImageUrl)
                     .crossfade(true)
                     .build(),
             contentDescription = null,
@@ -432,7 +458,7 @@ fun PersonProfileHeader(
                 AsyncImage(
                     model =
                         ImageRequest.Builder(LocalContext.current)
-                            .data(personDetailArg.personImageUrl)
+                            .data(resolvedImageUrl)
                             .crossfade(true)
                             .build(),
                     contentDescription = personDetailArg.personName,

@@ -112,7 +112,10 @@ fun ShowSeasonEpisodesScreen(
         !episodeList.value.isNullOrEmpty() || isLoading.value == false
     }
 
-    Surface {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
         Column {
             Box(modifier = Modifier.fillMaxSize()) {
                 seasonNumber.value?.let { season ->
