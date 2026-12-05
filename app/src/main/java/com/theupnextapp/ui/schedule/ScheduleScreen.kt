@@ -112,7 +112,7 @@ fun ScheduleScreen(
                         ) {
                             onNavigate(
                                 Destinations.ShowDetail(
-                                    source = "schedule_yesterday",
+                                    source = "schedule_yesterday_${it.id}",
                                     showId = it.showId.toString(),
                                     showTitle = it.name,
                                     showImageUrl = it.originalImage,
@@ -136,7 +136,7 @@ fun ScheduleScreen(
                         ) {
                             onNavigate(
                                 Destinations.ShowDetail(
-                                    source = "schedule_today",
+                                    source = "schedule_today_${it.id}",
                                     showId = it.showId.toString(),
                                     showTitle = it.name,
                                     showImageUrl = it.originalImage,
@@ -160,7 +160,7 @@ fun ScheduleScreen(
                         ) {
                             onNavigate(
                                 Destinations.ShowDetail(
-                                    source = "schedule_tomorrow",
+                                    source = "schedule_tomorrow_${it.id}",
                                     showId = it.showId.toString(),
                                     showTitle = it.name,
                                     showImageUrl = it.originalImage,
@@ -216,7 +216,7 @@ fun ShowsRow(
                         Modifier.sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.showHero(
                                 showId = show.showId.toString(),
-                                source = source,
+                                source = source?.let { "${it}_${show.id}" },
                             ),
                             clipShape = MaterialTheme.shapes.large,
                         ),

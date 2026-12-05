@@ -189,6 +189,8 @@ fun EpisodeDetailScreen(
                         ) {
                             Spacer(modifier = Modifier.height(if (!backdropUrl.isNullOrEmpty()) 140.dp else 16.dp))
 
+                            val episodeScope = episodePeopleScope(episodeDetailArg)
+
                             EpisodeSummaryCard(
                                 episodeDetailArg = episodeDetailArg,
                                 episodeDetail = uiState.episodeDetail,
@@ -210,6 +212,7 @@ fun EpisodeDetailScreen(
                                 onCancelCheckInClick = { viewModel.onCancelCheckIn() },
                                 onToggleWatchedClick = { viewModel.onToggleWatched() },
                                 onNavigateToShowDetail = onNavigateToShowDetail,
+                                modifier = Modifier.renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 0.5f),
                             )
 
                             if (uiState.isPeopleLoading) {
@@ -221,7 +224,8 @@ fun EpisodeDetailScreen(
                             } else {
                                 uiState.episodePeople?.cast?.let { cast ->
                                     if (cast.isNotEmpty()) {
-                                        CastRow(cast = cast) {
+                                        val castSource = "episode_cast_$episodeScope"
+                                        CastRow(cast = cast, source = castSource) {
                                             val traktId = it.traktId?.toString()
                                             val name = it.name
                                             if (traktId != null && !name.isNullOrEmpty()) {
@@ -230,7 +234,7 @@ fun EpisodeDetailScreen(
                                                         personId = traktId,
                                                         personName = name,
                                                         personImageUrl = it.originalImageUrl,
-                                                        source = "episode_cast",
+                                                        source = castSource,
                                                     ),
                                                 )
                                             }
@@ -239,7 +243,8 @@ fun EpisodeDetailScreen(
                                 }
                                 uiState.episodePeople?.guestStars?.let { guestStars ->
                                     if (guestStars.isNotEmpty()) {
-                                        GuestStarsRow(guestStars = guestStars) {
+                                        val guestSource = "episode_guest_$episodeScope"
+                                        GuestStarsRow(guestStars = guestStars, source = guestSource) {
                                             val traktId = it.traktId?.toString()
                                             val name = it.name
                                             if (traktId != null && !name.isNullOrEmpty()) {
@@ -248,7 +253,7 @@ fun EpisodeDetailScreen(
                                                         personId = traktId,
                                                         personName = name,
                                                         personImageUrl = it.originalImageUrl,
-                                                        source = "episode_guest",
+                                                        source = guestSource,
                                                     ),
                                                 )
                                             }
@@ -257,7 +262,8 @@ fun EpisodeDetailScreen(
                                 }
                                 uiState.episodePeople?.crew?.let { crew ->
                                     if (crew.isNotEmpty()) {
-                                        CrewRow(crew = crew) {
+                                        val crewSource = "episode_crew_$episodeScope"
+                                        CrewRow(crew = crew, source = crewSource) {
                                             val traktId = it.traktId?.toString()
                                             val name = it.name
                                             if (traktId != null && !name.isNullOrEmpty()) {
@@ -266,7 +272,7 @@ fun EpisodeDetailScreen(
                                                         personId = traktId,
                                                         personName = name,
                                                         personImageUrl = it.originalImageUrl,
-                                                        source = "episode_crew",
+                                                        source = crewSource,
                                                     ),
                                                 )
                                             }
@@ -302,8 +308,19 @@ fun EpisodeDetailScreen(
     }
 }
 
+private fun episodePeopleScope(arg: EpisodeDetailArg?): String {
+    val showKey = arg?.showTraktId ?: arg?.showId ?: "ep"
+    val season = arg?.seasonNumber ?: 0
+    val episode = arg?.episodeNumber ?: 0
+    return "${showKey}_s${season}_e$episode"
+}
+
 @Composable
-fun CastRow(cast: List<TraktCast>, onPersonClick: (TraktCast) -> Unit) {
+fun CastRow(
+    cast: List<TraktCast>,
+    source: String = "episode_cast",
+    onPersonClick: (TraktCast) -> Unit,
+) {
     Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(bottom = 16.dp)) {
         Text(
             text = stringResource(id = R.string.show_detail_cast_list),
@@ -324,7 +341,7 @@ fun CastRow(cast: List<TraktCast>, onPersonClick: (TraktCast) -> Unit) {
                         Modifier.sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.personAvatar(
                                 personId = star.traktId?.toString(),
-                                source = "episode_cast",
+                                source = source,
                             ),
                             clipShape = CircleShape,
                         ),
@@ -336,7 +353,11 @@ fun CastRow(cast: List<TraktCast>, onPersonClick: (TraktCast) -> Unit) {
 }
 
 @Composable
-fun GuestStarsRow(guestStars: List<TraktCast>, onPersonClick: (TraktCast) -> Unit) {
+fun GuestStarsRow(
+    guestStars: List<TraktCast>,
+    source: String = "episode_guest",
+    onPersonClick: (TraktCast) -> Unit,
+) {
     Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(bottom = 16.dp)) {
         Text(
             text = stringResource(id = R.string.episode_detail_guest_stars),
@@ -357,7 +378,7 @@ fun GuestStarsRow(guestStars: List<TraktCast>, onPersonClick: (TraktCast) -> Uni
                         Modifier.sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.personAvatar(
                                 personId = star.traktId?.toString(),
-                                source = "episode_guest",
+                                source = source,
                             ),
                             clipShape = CircleShape,
                         ),
@@ -369,7 +390,11 @@ fun GuestStarsRow(guestStars: List<TraktCast>, onPersonClick: (TraktCast) -> Uni
 }
 
 @Composable
-fun CrewRow(crew: List<TraktCrew>, onPersonClick: (TraktCrew) -> Unit) {
+fun CrewRow(
+    crew: List<TraktCrew>,
+    source: String = "episode_crew",
+    onPersonClick: (TraktCrew) -> Unit,
+) {
     Column(modifier = Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(bottom = 16.dp)) {
         Text(
             text = stringResource(id = R.string.episode_detail_crew),
@@ -390,7 +415,7 @@ fun CrewRow(crew: List<TraktCrew>, onPersonClick: (TraktCrew) -> Unit) {
                         Modifier.sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.personAvatar(
                                 personId = member.traktId?.toString(),
-                                source = "episode_crew",
+                                source = source,
                             ),
                             clipShape = CircleShape,
                         ),
@@ -472,10 +497,11 @@ fun EpisodeSummaryCard(
     onCancelCheckInClick: () -> Unit,
     onToggleWatchedClick: () -> Unit = {},
     onNavigateToShowDetail: (EpisodeDetailArg) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     ElevatedCard(
         modifier =
-            Modifier
+            modifier
                 .widthIn(max = 840.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 16.dp),

@@ -217,6 +217,10 @@ fun ShowDetailScreen(
                     )
                 }
 
+                val parentScope = showDetailParentScope(showDetailArgs)
+                val castSource = "show_cast_$parentScope"
+                val similarSource = "similar_$parentScope"
+
                 DetailArea(
                     uiState = uiState,
                     showDetailArgs = showDetailArgs,
@@ -237,12 +241,14 @@ fun ShowDetailScreen(
                                     personId = personId,
                                     personName = name,
                                     personImageUrl = castItem.originalImageUrl,
-                                    source = "show_cast",
+                                    source = castSource,
                                 ),
                             )
                         }
                     },
-                    onSimilarShowClick = { show -> viewModel.onSimilarShowClicked(show) },
+                    onSimilarShowClick = { show ->
+                        viewModel.onSimilarShowClicked(show = show, source = similarSource)
+                    },
                     onRetry = { viewModel.selectedShow(showDetailArgs) },
                     onBack = onBack,
                     contentPadding = innerPadding,
@@ -487,8 +493,16 @@ private fun CompactDetailArea(
                 }
             }
 
+            val parentScope = showDetailParentScope(showDetailArgs)
+            val castSource = "show_cast_$parentScope"
+            val similarSource = "similar_$parentScope"
+
             Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                ShowCast(uiState = uiState, onCastItemClick = onCastItemClick)
+                ShowCast(
+                    uiState = uiState,
+                    source = castSource,
+                    onCastItemClick = onCastItemClick,
+                )
             }
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.padding_standard_double)))
 
@@ -505,7 +519,11 @@ private fun CompactDetailArea(
             showStats?.let { statsData -> }
 
             Box(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-                SimilarShows(uiState = uiState, onSimilarShowClick = onSimilarShowClick)
+                SimilarShows(
+                    uiState = uiState,
+                    source = similarSource,
+                    onSimilarShowClick = onSimilarShowClick,
+                )
             }
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.padding_standard_double)))
             Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding()))
@@ -692,12 +710,20 @@ private fun ExpandedDetailArea(
         } // End of top Row
 
         // Full width lists below
+        val parentScope = showDetailParentScope(showDetailArgs)
+        val castSource = "show_cast_$parentScope"
+        val similarSource = "similar_$parentScope"
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = contentPadding.calculateBottomPadding())
         ) {
-            ShowCast(uiState = uiState, onCastItemClick = onCastItemClick)
+            ShowCast(
+                uiState = uiState,
+                source = castSource,
+                onCastItemClick = onCastItemClick,
+            )
 
             Spacer(modifier = Modifier.height(32.dp))
             NextEpisode(uiState = uiState)
@@ -706,7 +732,11 @@ private fun ExpandedDetailArea(
             PreviousEpisode(uiState = uiState)
 
             Spacer(modifier = Modifier.height(32.dp))
-            SimilarShows(uiState = uiState, onSimilarShowClick = onSimilarShowClick)
+            SimilarShows(
+                uiState = uiState,
+                source = similarSource,
+                onSimilarShowClick = onSimilarShowClick,
+            )
         }
     }
 }
@@ -1029,10 +1059,11 @@ private fun ShowDetailButtonsCompact(
 @Composable
 fun ShowCast(
     uiState: ShowDetailViewModel.ShowDetailUiState,
+    source: String = "show_cast",
     onCastItemClick: (item: TraktCast) -> Unit,
 ) {
     if (!uiState.traktCast.isNullOrEmpty()) {
-        ShowCastList(list = uiState.traktCast, onClick = onCastItemClick)
+        ShowCastList(list = uiState.traktCast, source = source, onClick = onCastItemClick)
     } else if (uiState.isCastLoading) {
         CastListPlaceholder()
     } else if (uiState.castErrorMessage != null) {
@@ -1043,6 +1074,7 @@ fun ShowCast(
 @Composable
 fun ShowCastList(
     list: List<TraktCast>,
+    source: String = "show_cast",
     onClick: (item: TraktCast) -> Unit,
 ) {
     Column(
@@ -1071,7 +1103,7 @@ fun ShowCastList(
                         Modifier.sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.personAvatar(
                                 personId = item.traktId?.toString(),
-                                source = "show_cast",
+                                source = source,
                             ),
                             clipShape = CircleShape,
                         ),
@@ -1443,13 +1475,24 @@ fun ErrorState(
     }
 }
 
+private fun showDetailParentScope(showDetailArgs: ShowDetailArg): String =
+    showDetailArgs.showId?.takeIf { it.isNotBlank() && it != "null" }?.let { "tv_$it" }
+        ?: showDetailArgs.showTraktId?.takeIf { it > 0 }?.let { "trakt_$it" }
+        ?: showDetailArgs.imdbID?.takeIf { it.isNotBlank() && it != "null" }?.let { "imdb_$it" }
+        ?: "detail"
+
 @Composable
 fun SimilarShows(
     uiState: ShowDetailViewModel.ShowDetailUiState,
+    source: String = "similar",
     onSimilarShowClick: (item: TraktRelatedShows) -> Unit,
 ) {
     if (!uiState.similarShows.isNullOrEmpty()) {
-        SimilarShowsList(list = uiState.similarShows, onClick = onSimilarShowClick)
+        SimilarShowsList(
+            list = uiState.similarShows,
+            source = source,
+            onClick = onSimilarShowClick,
+        )
     } else if (uiState.isSimilarShowsLoading) {
         CastListPlaceholder() // Use same placeholder for now or create generic one
     }
@@ -1458,6 +1501,7 @@ fun SimilarShows(
 @Composable
 fun SimilarShowsList(
     list: List<TraktRelatedShows>,
+    source: String = "similar",
     onClick: (item: TraktRelatedShows) -> Unit,
 ) {
     Column(
@@ -1477,7 +1521,7 @@ fun SimilarShowsList(
                     ),
         ) {
             items(items = list) { item ->
-                SimilarShowItem(item = item) { showItem ->
+                SimilarShowItem(item = item, source = source) { showItem ->
                     onClick(showItem)
                 }
             }
@@ -1488,6 +1532,7 @@ fun SimilarShowsList(
 @Composable
 fun SimilarShowItem(
     item: TraktRelatedShows,
+    source: String = "similar",
     onClick: (item: TraktRelatedShows) -> Unit,
 ) {
     Column(
@@ -1505,15 +1550,15 @@ fun SimilarShowItem(
                 Modifier
                     .width(dimensionResource(id = R.dimen.compose_show_detail_poster_width))
                     .height(dimensionResource(id = R.dimen.compose_show_detail_poster_height))
-                    .clip(RoundedCornerShape(10.dp))
                     .sharedBoundsIfAvailable(
                         key = SharedTransitionKeys.showHero(
                             traktId = item.traktID,
                             imdbId = item.imdbID,
-                            source = "similar",
+                            source = source,
                         ),
                         clipShape = RoundedCornerShape(10.dp),
-                    ),
+                    )
+                    .clip(RoundedCornerShape(10.dp)),
         )
 
         item.title?.let { title ->

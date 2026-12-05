@@ -791,60 +791,26 @@ class ShowDetailViewModel
         private val _navigateToShowDetail = MutableStateFlow<ShowDetailArg?>(null)
         val navigateToShowDetail: StateFlow<ShowDetailArg?> = _navigateToShowDetail.asStateFlow()
 
-        fun onSimilarShowClicked(show: TraktRelatedShows) {
-            viewModelScope.launch(Dispatchers.IO) {
-                launchShowDetail(
-                    imdbId = show.imdbID,
-                    title = show.title,
-                    traktId = show.traktID,
-                    imageUrl = show.originalImageUrl ?: show.mediumImageUrl,
-                    backgroundUrl = show.mediumImageUrl,
-                )
-            }
-        }
-
-        private suspend fun launchShowDetail(
-            imdbId: String?,
-            title: String?,
-            traktId: Int?,
-            imageUrl: String? = null,
-            backgroundUrl: String? = null,
+        fun onSimilarShowClicked(
+            show: TraktRelatedShows,
+            source: String = "similar",
         ) {
-            if (!imdbId.isNullOrEmpty()) {
-                _uiState.update { it.copy(isSimilarShowsLoading = true) }
-                showDetailRepository.getShowLookup(imdbId).collect { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            val tvMazeId = result.data.id
-                            val arg =
-                                ShowDetailArg(
-                                    source = "similar",
-                                    showId = tvMazeId.toString(),
-                                    showTitle = title,
-                                    showImageUrl = imageUrl,
-                                    showBackgroundUrl = backgroundUrl,
-                                    imdbID = imdbId,
-                                    isAuthorizedOnTrakt = false,
-                                    showTraktId = traktId,
-                                )
-                            _navigateToShowDetail.value = arg
-                            _uiState.update { it.copy(isSimilarShowsLoading = false) }
-                        }
-                        is Result.Error, is Result.GenericError, is Result.NetworkError -> {
-                            _uiState.update {
-                                it.copy(
-                                    isSimilarShowsLoading = false,
-                                    generalErrorMessage = "Could not find show details",
-                                )
-                            }
-                        }
-                        is Result.Loading -> {
-                        }
-                    }
-                }
-            } else {
+            if (show.imdbID.isNullOrEmpty() && show.traktID == null) {
                 _uiState.update { it.copy(generalErrorMessage = "No IMDB ID available for this show") }
+                return
             }
+
+            _navigateToShowDetail.value =
+                ShowDetailArg(
+                    source = source,
+                    showId = null,
+                    showTitle = show.title,
+                    showImageUrl = show.originalImageUrl ?: show.mediumImageUrl,
+                    showBackgroundUrl = show.mediumImageUrl,
+                    imdbID = show.imdbID,
+                    isAuthorizedOnTrakt = isAuthorizedOnTrakt.value,
+                    showTraktId = show.traktID,
+                )
         }
 
         fun onShowDetailNavigationComplete() {

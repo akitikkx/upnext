@@ -107,7 +107,7 @@ fun WatchHistoryScreen(
                     showImageUrl = item.imageUrl,
                     episodeImageUrl = item.imageUrl,
                     isWatched = true,
-                    source = "watch_history",
+                    source = "watch_history_${item.historyId}",
                 )
             onNavigate(direction)
         },
@@ -598,17 +598,17 @@ fun WatchHistoryItemCard(
                     Modifier
                         .width(44.dp)
                         .height(64.dp)
-                        .clip(RoundedCornerShape(6.dp))
                         .sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.episodeHero(
                                 showTraktId = item.showTraktId,
                                 showId = item.showTvmazeId,
                                 seasonNumber = item.seasonNumber,
                                 episodeNumber = item.episodeNumber,
-                                source = "watch_history",
+                                source = "watch_history_${item.historyId}",
                             ),
                             clipShape = RoundedCornerShape(6.dp),
-                        ),
+                        )
+                        .clip(RoundedCornerShape(6.dp)),
             ) {
                 AsyncImage(
                     model = item.imageUrl,
@@ -696,7 +696,6 @@ fun WatchHistoryShowCard(
                     Modifier
                         .width(48.dp)
                         .height(72.dp)
-                        .clip(RoundedCornerShape(6.dp))
                         .sharedBoundsIfAvailable(
                             key = SharedTransitionKeys.showHero(
                                 showId = item.showTvmazeId?.toString(),
@@ -705,7 +704,8 @@ fun WatchHistoryShowCard(
                                 source = "watch_history",
                             ),
                             clipShape = RoundedCornerShape(6.dp),
-                        ),
+                        )
+                        .clip(RoundedCornerShape(6.dp)),
             ) {
                 AsyncImage(
                     model = item.imageUrl,

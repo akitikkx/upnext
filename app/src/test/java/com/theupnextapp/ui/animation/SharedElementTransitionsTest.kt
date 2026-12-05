@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -411,5 +412,61 @@ class SharedElementTransitionsTest {
         composeTestRule
             .onNodeWithTag("overlay_chrome_scoped")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun parentScopedSimilarKeys_preventCollisionsAcrossChainedShowDetails() {
+        val showASimilarItem1 =
+            SharedTransitionKeys.showHero(
+                traktId = 111,
+                imdbId = "tt111",
+                source = "similar_tv_100",
+            )
+        val showBSimilarItem1 =
+            SharedTransitionKeys.showHero(
+                traktId = 111,
+                imdbId = "tt111",
+                source = "similar_trakt_222",
+            )
+        assertNotEquals(showASimilarItem1, showBSimilarItem1)
+
+        // Destination hero still matches parent-scoped source even after TVMaze lookup
+        val showASimilarItem2 =
+            SharedTransitionKeys.showHero(
+                traktId = 222,
+                imdbId = "tt222",
+                source = "similar_tv_100",
+            )
+        val showBHeroAfterLookup =
+            SharedTransitionKeys.showHeroForDetail(
+                argShowId = null,
+                argTraktId = 222,
+                argImdbId = "tt222",
+                argSource = "similar_tv_100",
+                summaryShowId = 999,
+                summaryImdbId = "tt222",
+            )
+        assertEquals(showASimilarItem2, showBHeroAfterLookup)
+    }
+
+    @Test
+    fun airingSoonAndSchedulePerEpisodeSources_preventSameShowCollisions() {
+        val ep1Key =
+            SharedTransitionKeys.showHero(
+                showId = "42",
+                traktId = 99,
+                source = "airing_soon_s1_e1_2026-12-05T20:00:00Z",
+            )
+        val ep2Key =
+            SharedTransitionKeys.showHero(
+                showId = "42",
+                traktId = 99,
+                source = "airing_soon_s1_e2_2026-12-05T21:00:00Z",
+            )
+        assertNotEquals(ep1Key, ep2Key)
+
+        val schedEp1 = SharedTransitionKeys.showHero(showId = "42", source = "schedule_today_1001")
+        val schedEp2 = SharedTransitionKeys.showHero(showId = "42", source = "schedule_today_1002")
+        assertNotEquals(schedEp1, schedEp2)
     }
 }

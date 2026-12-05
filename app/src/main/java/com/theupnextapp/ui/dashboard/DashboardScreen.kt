@@ -200,6 +200,7 @@ fun DashboardScreen(
                                         },
                                 contentAlignment = Alignment.Center,
                             ) {
+                                val todaySource = "today_${show.id}"
                                 Card(
                                     shape = MaterialTheme.shapes.extraLarge,
                                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
@@ -211,7 +212,7 @@ fun DashboardScreen(
                                             .bounceClick {
                                                 val direction =
                                                     Destinations.ShowDetail(
-                                                        source = "today",
+                                                        source = todaySource,
                                                         showId = show.showId.toString(),
                                                         showTitle = show.name,
                                                         showImageUrl = show.originalImage,
@@ -235,7 +236,7 @@ fun DashboardScreen(
                                                     .sharedBoundsIfAvailable(
                                                         key = SharedTransitionKeys.showHero(
                                                             showId = show.showId.toString(),
-                                                            source = "today",
+                                                            source = todaySource,
                                                         ),
                                                         clipShape = MaterialTheme.shapes.extraLarge,
                                                     ),
@@ -555,6 +556,8 @@ fun DashboardScreen(
                                 }
 
                             val episodeInfoText = "${stringResource(id = R.string.dashboard_season_episode, showResponse.episode?.season ?: 0, showResponse.episode?.number ?: 0)} • ${showResponse.episode?.title ?: stringResource(id = R.string.dashboard_tba)}"
+                            val airingSoonSource =
+                                "airing_soon_s${season ?: 0}_e${number ?: 0}_${showResponse.first_aired ?: page}"
 
                             Box(
                                 modifier =
@@ -582,14 +585,14 @@ fun DashboardScreen(
                                                 showId = tvmazeId?.toString(),
                                                 traktId = traktId,
                                                 imdbId = imdbId,
-                                                source = "airing_soon",
+                                                source = airingSoonSource,
                                             ),
                                             clipShape = RoundedCornerShape(12.dp),
                                         ),
                                     onCardClick = {
                                         val direction =
                                             Destinations.ShowDetail(
-                                                source = "airing_soon",
+                                                source = airingSoonSource,
                                                 showId = tvmazeId?.toString(),
                                                 showTitle = showResponse.show?.title,
                                                 showImageUrl = imageUrl,
@@ -670,6 +673,8 @@ fun DashboardScreen(
                                 val imageUrl = extractedInfo?.imageUrl
                                 val tvmazeId = extractedInfo?.tvmazeId
 
+                                val recentActivitySource = "recent_activity_${historyItem.id ?: uniqueKey}"
+
                                 Column(
                                     modifier =
                                         Modifier
@@ -687,7 +692,7 @@ fun DashboardScreen(
                                                         showImageUrl = imageUrl,
                                                         episodeImageUrl = imageUrl,
                                                         isWatched = true,
-                                                        source = "recent_activity",
+                                                        source = recentActivitySource,
                                                     )
                                                 onNavigate(direction)
                                             },
@@ -704,17 +709,17 @@ fun DashboardScreen(
                                             Modifier
                                                 .fillMaxWidth()
                                                 .aspectRatio(16f / 9f)
-                                                .clip(RoundedCornerShape(8.dp))
                                                 .sharedBoundsIfAvailable(
                                                     key = SharedTransitionKeys.episodeHero(
                                                         showTraktId = traktId,
                                                         showId = tvmazeId,
                                                         seasonNumber = season ?: 0,
                                                         episodeNumber = number ?: 0,
-                                                        source = "recent_activity",
+                                                        source = recentActivitySource,
                                                     ),
                                                     clipShape = RoundedCornerShape(8.dp),
-                                                ),
+                                                )
+                                                .clip(RoundedCornerShape(8.dp)),
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(

@@ -60,7 +60,9 @@ object SharedTransitionKeys {
         source: String? = null,
     ): String? {
         val normalizedSource = source?.takeIf { it.isNotBlank() }
-        val preferTraktOrImdb = normalizedSource == "similar" || normalizedSource == "person_filmography"
+        val preferTraktOrImdb =
+            normalizedSource != null &&
+                (normalizedSource.startsWith("similar") || normalizedSource.startsWith("person_filmography"))
         val canonicalId =
             if (preferTraktOrImdb) {
                 traktId?.takeIf { it > 0 }?.let { "trakt_$it" }
