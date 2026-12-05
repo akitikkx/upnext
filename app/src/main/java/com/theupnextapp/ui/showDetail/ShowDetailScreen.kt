@@ -574,10 +574,18 @@ private fun ExpandedDetailArea(
                     .padding(end = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val posterUrl = uiState.showSummary?.originalImageUrl
-                    ?: showDetailArgs.showImageUrl
-                    ?: uiState.showSummary?.mediumImageUrl
-                    ?: showDetailArgs.showBackgroundUrl
+                val posterUrl =
+                    if (uiState.showSummary?.summary == null) {
+                        showDetailArgs.showImageUrl?.takeIf { it.isNotEmpty() }
+                            ?: showDetailArgs.showBackgroundUrl?.takeIf { it.isNotEmpty() }
+                            ?: uiState.showSummary?.originalImageUrl?.takeIf { it.isNotEmpty() }
+                            ?: uiState.showSummary?.mediumImageUrl?.takeIf { it.isNotEmpty() }
+                    } else {
+                        uiState.showSummary.originalImageUrl?.takeIf { it.isNotEmpty() }
+                            ?: showDetailArgs.showImageUrl?.takeIf { it.isNotEmpty() }
+                            ?: uiState.showSummary.mediumImageUrl?.takeIf { it.isNotEmpty() }
+                            ?: showDetailArgs.showBackgroundUrl?.takeIf { it.isNotEmpty() }
+                    }
                 val expandedHeroKey =
                     SharedTransitionKeys.showHeroForDetail(
                         argShowId = showDetailArgs.showId,
