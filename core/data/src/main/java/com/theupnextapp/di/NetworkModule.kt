@@ -68,6 +68,8 @@ object NetworkModule {
     private const val CHUCKER_MAX_CONTENT_LENGTH = 250_000L
     private const val CONNECT_TIMEOUT_SECONDS = 30L
     private const val READ_TIMEOUT_SECONDS = 30L
+    private const val MAX_IDLE_CONNECTIONS = 5
+    private const val KEEP_ALIVE_DURATION_MINUTES = 5L
 
     @Singleton
     @Provides
@@ -111,7 +113,13 @@ object NetworkModule {
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .connectionPool(
+                ConnectionPool(
+                    MAX_IDLE_CONNECTIONS,
+                    KEEP_ALIVE_DURATION_MINUTES,
+                    TimeUnit.MINUTES,
+                ),
+            )
             .build()
     }
 

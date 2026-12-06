@@ -45,7 +45,11 @@ class TvMazeRateLimitInterceptorTest {
     @Before
     fun setup() {
         sleepCalls.clear()
-        interceptor = TvMazeRateLimitInterceptor(sleeper = { sleepCalls.add(it) })
+        interceptor =
+            TvMazeRateLimitInterceptor(
+                sleeper = { sleepCalls.add(it) },
+                cooldownJitterProvider = { 0L },
+            )
     }
 
     private fun create200Response(request: Request): Response {
@@ -134,5 +138,34 @@ class TvMazeRateLimitInterceptorTest {
         assertEquals(200, response.code)
         assertEquals(1, sleepCalls.size)
         assertEquals(10000L, sleepCalls.first())
+    }
+
+    @Test
+    fun `subsequent request during active cooldown pauses with jitter`() {
+        val jitteredSleeps = mutableListOf<Long>()
+        val jitteredInterceptor =
+            TvMazeRateLimitInterceptor(
+                sleeper = { jitteredSleeps.add(it) },
+                cooldownJitterProvider = { 125L },
+            )
+        val request1 = Request.Builder().url("https://api.tvmaze.com/shows/1").build()
+        val request2 = Request.Builder().url("https://api.tvmaze.com/shows/2").build()
+        whenever(chain.request()).thenReturn(request1, request2)
+        whenever(chain.proceed(any()))
+            .thenReturn(create429Response(request1, retryAfterHeader = "2"))
+            .thenReturn(create200Response(request1))
+            .thenReturn(create200Response(request2))
+
+        val firstResponse = jitteredInterceptor.intercept(chain)
+        val secondResponse = jitteredInterceptor.intercept(chain)
+
+        assertEquals(200, firstResponse.code)
+        assertEquals(200, secondResponse.code)
+        assertEquals(2, jitteredSleeps.size)
+        assertEquals(2000L, jitteredSleeps[0])
+        assertTrue(
+            "Expected cooldown wait to include jitter (>= 125ms), was ${jitteredSleeps[1]}",
+            jitteredSleeps[1] >= 125L,
+        )
     }
 }

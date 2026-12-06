@@ -57,6 +57,8 @@ constructor(
     tvMazeService: TvMazeService,
     firebaseCrashlytics: FirebaseCrashlytics,
 ) : BaseTraktDataSource(upnextDao, tvMazeService, firebaseCrashlytics) {
+    private val tvMazeImageDispatcher = Dispatchers.IO.limitedParallelism(MAX_CONCURRENT_TVMAZE_REQUESTS)
+
     suspend fun refreshTraktTrendingShows(forceRefresh: Boolean): Result<Unit> {
         return withContext(Dispatchers.IO) {
             val tableName = DatabaseTables.TABLE_TRAKT_TRENDING.tableName
@@ -135,9 +137,9 @@ constructor(
                         localShowsMapAfterUpsert[show.showId]
                     }
 
-                    val showsToUpdateWithFetchedImages: List<DatabaseTrendingShows> = kotlinx.coroutines.coroutineScope {
+                    val showsToUpdateWithFetchedImages: List<DatabaseTrendingShows> = coroutineScope {
                         showsToFetchImagesFor.map { showNeedingImage ->
-                            async<DatabaseTrendingShows?>(Dispatchers.IO.limitedParallelism(5)) {
+                            async<DatabaseTrendingShows?>(tvMazeImageDispatcher) {
                                 var changed = false
                                 var imageUpdatedShow = showNeedingImage
                                 showNeedingImage.imdbID?.let { imdbId ->
@@ -240,9 +242,9 @@ constructor(
                 }
 
                 if (showsMissingImages.isNotEmpty()) {
-                    val showsToUpdateWithFetchedImages = kotlinx.coroutines.coroutineScope {
+                    val showsToUpdateWithFetchedImages = coroutineScope {
                         showsMissingImages.map { showNeedingImage ->
-                            async(Dispatchers.IO.limitedParallelism(5)) {
+                            async(tvMazeImageDispatcher) {
                                 var changed = false
                                 var imageUpdatedShow = showNeedingImage
                                 showNeedingImage.imdbID?.let { imdbId ->
@@ -358,9 +360,9 @@ constructor(
                 }
 
                 if (showsMissingImages.isNotEmpty()) {
-                    val showsToUpdateWithFetchedImages = kotlinx.coroutines.coroutineScope {
+                    val showsToUpdateWithFetchedImages = coroutineScope {
                         showsMissingImages.map { showNeedingImage ->
-                            async(Dispatchers.IO.limitedParallelism(5)) {
+                            async(tvMazeImageDispatcher) {
                                 var changed = false
                                 var imageUpdatedShow = showNeedingImage
                                 showNeedingImage.imdbID?.let { imdbId ->
@@ -517,10 +519,10 @@ constructor(
 
     suspend fun getRelatedShows(imdbID: String): Result<List<TraktRelatedShows>> {
         return safeApiCall {
-            kotlinx.coroutines.coroutineScope {
+            coroutineScope {
                 val networkResponse = traktService.getRelatedShowsAsync(imdbID).await()
                 networkResponse.map { item ->
-                    async {
+                    async(tvMazeImageDispatcher) {
                         item.ids.imdb?.let { imdbId ->
                             val (_, original, medium) = getImages(imdbId)
                             item.mediumImageUrl = medium
@@ -533,5 +535,9 @@ constructor(
                     .map { it.asDomainModel() }
             }
         }
+    }
+
+    companion object {
+        private const val MAX_CONCURRENT_TVMAZE_REQUESTS = 3
     }
 }

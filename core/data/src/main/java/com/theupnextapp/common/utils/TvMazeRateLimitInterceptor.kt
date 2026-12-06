@@ -24,6 +24,7 @@ package com.theupnextapp.common.utils
 import okhttp3.Interceptor
 import okhttp3.Response
 import timber.log.Timber
+import java.util.concurrent.ThreadLocalRandom
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,10 +32,18 @@ import javax.inject.Singleton
 @Singleton
 class TvMazeRateLimitInterceptor(
     private val sleeper: (Long) -> Unit = { Thread.sleep(it) },
+    private val cooldownJitterProvider: () -> Long = {
+        ThreadLocalRandom.current().nextLong(0L, MAX_COOLDOWN_JITTER_MS + 1L)
+    },
 ) : Interceptor {
 
     @Inject
-    constructor() : this(sleeper = { Thread.sleep(it) })
+    constructor() : this(
+        sleeper = { Thread.sleep(it) },
+        cooldownJitterProvider = {
+            ThreadLocalRandom.current().nextLong(0L, MAX_COOLDOWN_JITTER_MS + 1L)
+        },
+    )
 
     private val cooldownUntilMillis = AtomicLong(0L)
 
@@ -49,7 +58,8 @@ class TvMazeRateLimitInterceptor(
             val retryAfterHeader = response.header("Retry-After")
             val retryAfterSeconds = retryAfterHeader?.toLongOrNull() ?: DEFAULT_RETRY_AFTER_SECONDS
             val waitMillis = (retryAfterSeconds * 1000L).coerceIn(MIN_RETRY_DELAY_MS, MAX_RETRY_DELAY_MS)
-            cooldownUntilMillis.set(System.currentTimeMillis() + waitMillis)
+            val newCooldownUntil = System.currentTimeMillis() + waitMillis
+            cooldownUntilMillis.accumulateAndGet(newCooldownUntil, ::maxOf)
 
             Timber.w(
                 "TVMaze API returned 429 Too Many Requests for %s. Retrying after %d ms (Retry-After: %s)",
@@ -76,8 +86,10 @@ class TvMazeRateLimitInterceptor(
         val cooldownUntil = cooldownUntilMillis.get()
         val now = System.currentTimeMillis()
         if (now < cooldownUntil) {
-            val waitTime = cooldownUntil - now
-            if (waitTime in 1..MAX_PRE_REQUEST_WAIT_MS) {
+            val baseWait = (cooldownUntil - now).coerceAtMost(MAX_PRE_REQUEST_WAIT_MS)
+            val jitter = cooldownJitterProvider().coerceIn(0L, MAX_COOLDOWN_JITTER_MS)
+            val waitTime = baseWait + jitter
+            if (waitTime > 0L) {
                 try {
                     sleeper(waitTime)
                 } catch (_: InterruptedException) {
@@ -93,5 +105,6 @@ class TvMazeRateLimitInterceptor(
         const val MIN_RETRY_DELAY_MS = 1000L
         const val MAX_RETRY_DELAY_MS = 10000L
         const val MAX_PRE_REQUEST_WAIT_MS = 5000L
+        const val MAX_COOLDOWN_JITTER_MS = 250L
     }
 }
