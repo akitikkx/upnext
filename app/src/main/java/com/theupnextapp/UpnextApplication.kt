@@ -305,11 +305,15 @@ class UpnextApplication : Application(), Configuration.Provider, ImageLoaderFact
             PeriodicWorkRequestBuilder<RefreshDashboardShowsWorker>(
                 TableUpdateInterval.DASHBOARD_ITEMS.intervalMins,
                 TimeUnit.MINUTES,
-            ).build()
+            )
+                .setConstraints(
+                    Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
+                )
+                .build()
 
         workManager.enqueueUniquePeriodicWork(
             RefreshDashboardShowsWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             refreshDashboardShowsRequest,
         )
         Timber

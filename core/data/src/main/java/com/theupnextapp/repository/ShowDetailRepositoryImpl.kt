@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import retrofit2.HttpException
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
 
@@ -68,6 +69,9 @@ class ShowDetailRepositoryImpl(
     private val episodePeopleCache = ConcurrentHashMap<String, EpisodePeople>()
     private val traktSeasonsCache = ConcurrentHashMap<Int, List<TraktSeason>>()
     private val watchProvidersCache = ConcurrentHashMap<String, TmdbWatchProviders>()
+    private val personImageCache = ConcurrentHashMap<Int, String>()
+    private val tmdbPersonImageDispatcher =
+        Dispatchers.IO.limitedParallelism(MAX_CONCURRENT_TMDB_PERSON_REQUESTS)
     override fun getShowSummary(showId: Int): Flow<Result<ShowDetailSummary>> {
         return flow {
             emit(Result.Loading(true))
@@ -359,7 +363,7 @@ class ShowDetailRepositoryImpl(
                 }
             }
 
-            if (targetTmdbId == null) {
+            if (targetTmdbId == null || targetTmdbId <= 0) {
                 val emptyProviders = TmdbWatchProviders(
                     id = null,
                     providers = emptyList(),
@@ -554,67 +558,32 @@ class ShowDetailRepositoryImpl(
                     episode = episodeNumber,
                 ).await().asDomainModel()
 
-                val result = coroutineScope {
-                    val updatedCastDeferred = episodePeople.cast?.map { star ->
-                        async {
-                            if (star.tmdbId != null) {
-                                try {
-                                    Timber.d("Searching for images for CAST tmdbId: ${star.tmdbId}")
-                                    val imagesResponse = tmdbService.getPersonImagesAsync(star.tmdbId!!).await()
-                                    val imagePath = imagesResponse.profiles?.firstOrNull()?.file_path
-                                    star.copy(originalImageUrl = imagePath)
-                                } catch (e: Exception) {
-                                    Timber.e(e, "Error fetching person images for CAST ${star.tmdbId}")
-                                    star
-                                }
-                            } else {
-                                star
-                            }
-                        }
+                val uniqueTmdbIds =
+                    buildSet {
+                        episodePeople.cast?.mapNotNullTo(this) { it.tmdbId?.takeIf { id -> id > 0 } }
+                        episodePeople.guestStars?.mapNotNullTo(this) { it.tmdbId?.takeIf { id -> id > 0 } }
+                        episodePeople.crew?.mapNotNullTo(this) { it.tmdbId?.takeIf { id -> id > 0 } }
                     }
+                val resolvedImages = fetchUniquePersonImages(uniqueTmdbIds)
 
-                    val updatedGuestStarsDeferred = episodePeople.guestStars?.map { star ->
-                        async {
-                            if (star.tmdbId != null) {
-                                try {
-                                    Timber.d("Searching for images for tmdbId: ${star.tmdbId}")
-                                    val imagesResponse = tmdbService.getPersonImagesAsync(star.tmdbId!!).await()
-                                    val imagePath = imagesResponse.profiles?.firstOrNull()?.file_path
-                                    star.copy(originalImageUrl = imagePath)
-                                } catch (e: Exception) {
-                                    Timber.e(e, "Error fetching person images for ${star.tmdbId}")
-                                    star
-                                }
-                            } else {
-                                star
-                            }
-                        }
-                    }
-
-                    val updatedCrewDeferred = episodePeople.crew?.map { member ->
-                        async {
-                            if (member.tmdbId != null) {
-                                try {
-                                    Timber.d("Searching for images for CREW tmdbId: ${member.tmdbId}")
-                                    val imagesResponse = tmdbService.getPersonImagesAsync(member.tmdbId!!).await()
-                                    val imagePath = imagesResponse.profiles?.firstOrNull()?.file_path
-                                    member.copy(originalImageUrl = imagePath)
-                                } catch (e: Exception) {
-                                    Timber.e(e, "Error fetching person images for ${member.tmdbId}")
-                                    member
-                                }
-                            } else {
-                                member
-                            }
-                        }
-                    }
-
+                val result =
                     EpisodePeople(
-                        cast = updatedCastDeferred?.awaitAll(),
-                        guestStars = updatedGuestStarsDeferred?.awaitAll(),
-                        crew = updatedCrewDeferred?.awaitAll(),
+                        cast =
+                            episodePeople.cast?.map { star ->
+                                val imagePath = star.tmdbId?.let { resolvedImages[it] }
+                                if (imagePath != null) star.copy(originalImageUrl = imagePath) else star
+                            },
+                        guestStars =
+                            episodePeople.guestStars?.map { star ->
+                                val imagePath = star.tmdbId?.let { resolvedImages[it] }
+                                if (imagePath != null) star.copy(originalImageUrl = imagePath) else star
+                            },
+                        crew =
+                            episodePeople.crew?.map { member ->
+                                val imagePath = member.tmdbId?.let { resolvedImages[it] }
+                                if (imagePath != null) member.copy(originalImageUrl = imagePath) else member
+                            },
                     )
-                }
 
                 episodePeopleCache[cacheKey] = result
                 emit(Result.Success(result))
@@ -627,8 +596,64 @@ class ShowDetailRepositoryImpl(
         }.flowOn(Dispatchers.IO)
     }
 
+    private suspend fun fetchUniquePersonImages(tmdbIds: Set<Int>): Map<Int, String> {
+        if (tmdbIds.isEmpty()) return emptyMap()
+        val results = mutableMapOf<Int, String>()
+        val idsToFetch = mutableListOf<Int>()
+
+        tmdbIds.forEach { tmdbId ->
+            val cached = personImageCache[tmdbId]
+            if (cached != null) {
+                if (cached.isNotEmpty()) {
+                    results[tmdbId] = cached
+                }
+            } else {
+                idsToFetch.add(tmdbId)
+            }
+        }
+
+        if (idsToFetch.isNotEmpty()) {
+            val fetched =
+                coroutineScope {
+                    idsToFetch.map { tmdbId ->
+                        async(tmdbPersonImageDispatcher) {
+                            fetchSinglePersonImage(tmdbId)
+                        }
+                    }.awaitAll()
+                }
+            fetched.forEach { (tmdbId, imagePath) ->
+                if (!imagePath.isNullOrEmpty()) {
+                    results[tmdbId] = imagePath
+                }
+            }
+        }
+        return results
+    }
+
+    private suspend fun fetchSinglePersonImage(tmdbId: Int): Pair<Int, String?> {
+        return try {
+            val imagesResponse = tmdbService.getPersonImagesAsync(tmdbId).await()
+            val imagePath = imagesResponse.profiles?.firstOrNull()?.file_path.orEmpty()
+            personImageCache[tmdbId] = imagePath
+            tmdbId to imagePath.ifEmpty { null }
+        } catch (e: HttpException) {
+            if (e.code() == HTTP_NOT_FOUND) {
+                personImageCache[tmdbId] = ""
+            }
+            Timber.d(e, "TMDB person image lookup failed (HTTP %d) for %d", e.code(), tmdbId)
+            tmdbId to null
+        } catch (e: Exception) {
+            Timber.e(e, "Error fetching person images for %d", tmdbId)
+            tmdbId to null
+        }
+    }
+
     override fun getPersonTvCredits(personId: Int): Flow<Result<NetworkTmdbPersonTvCreditsResponse>> {
         return flow {
+            if (personId <= 0) {
+                emit(Result.Success(NetworkTmdbPersonTvCreditsResponse(cast = emptyList(), id = null)))
+                return@flow
+            }
             emit(Result.Loading(true))
             val response =
                 safeApiCall(Dispatchers.IO) {
@@ -655,6 +680,10 @@ class ShowDetailRepositoryImpl(
 
     override fun getPersonImages(personId: Int): Flow<Result<NetworkTmdbPersonImagesResponse>> {
         return flow {
+            if (personId <= 0) {
+                emit(Result.Success(NetworkTmdbPersonImagesResponse(id = null, profiles = emptyList())))
+                return@flow
+            }
             emit(Result.Loading(true))
             val response =
                 safeApiCall(Dispatchers.IO) {
@@ -677,5 +706,10 @@ class ShowDetailRepositoryImpl(
                 emit(Result.Error(it, "An unexpected error occurred in the repository flow."))
             }
             .flowOn(Dispatchers.IO)
+    }
+
+    companion object {
+        private const val MAX_CONCURRENT_TMDB_PERSON_REQUESTS = 4
+        private const val HTTP_NOT_FOUND = 404
     }
 }

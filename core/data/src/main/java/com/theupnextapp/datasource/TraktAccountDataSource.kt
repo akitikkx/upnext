@@ -70,6 +70,8 @@ import com.theupnextapp.network.models.trakt.asDomainModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
 import retrofit2.HttpException
@@ -90,6 +92,8 @@ constructor(
     private val traktConflictErrorAdapter = moshi.adapter(TraktConflictErrorResponse::class.java)
     private val completedShowsCache = ConcurrentHashMap.newKeySet<Int>()
     private val showProgressCache = ConcurrentHashMap<Int, Pair<Long, NetworkTraktShowProgressResponse>>()
+    private val watchlistImageDispatcher = Dispatchers.IO.limitedParallelism(MAX_CONCURRENT_TVMAZE_REQUESTS)
+    private val progressFetchDispatcher = Dispatchers.IO.limitedParallelism(MAX_CONCURRENT_PROGRESS_REQUESTS)
 
     fun invalidateShowProgressCache(traktId: Int) {
         completedShowsCache.remove(traktId)
@@ -160,9 +164,9 @@ constructor(
         val showsFromNetworkTraktIds = watchlistResponse.map { it.show.ids.trakt }.toSet()
 
         val showsToInsertOrUpdateInDb = withContext(Dispatchers.IO) {
-            kotlinx.coroutines.coroutineScope {
+            coroutineScope {
                 watchlistResponse.map { networkListItem ->
-                    async(Dispatchers.IO.limitedParallelism(5)) {
+                    async(watchlistImageDispatcher) {
                         val traktId = networkListItem.show.ids.trakt
                         var dbShow = networkListItem.asDatabaseModel()
                         val existingLocalShow = traktDao.getWatchlistShowByTraktId(traktId)
@@ -174,7 +178,7 @@ constructor(
                                 existingLocalShow.tvMazeID == null
 
                         if (needsImageFetch && !networkListItem.show.ids.imdb.isNullOrEmpty()) {
-                            kotlinx.coroutines.delay(400L) // Rate limit prevention
+                            delay(WATCHLIST_IMAGE_REQUEST_SPACING_MS)
                             val (tvMazeIdResult, poster, heroImage) = getImages(networkListItem.show.ids.imdb)
                             dbShow =
                                 dbShow.copy(
@@ -487,7 +491,7 @@ constructor(
                 val now = System.currentTimeMillis()
                 val progressDeferreds = candidateShows.mapNotNull { showItem ->
                     showItem.show?.ids?.trakt?.let { traktId ->
-                        async(Dispatchers.IO.limitedParallelism(3)) {
+                        async(progressFetchDispatcher) {
                             val cached = showProgressCache[traktId]
                             if (cached != null && (now - cached.first) < SHOW_PROGRESS_CACHE_TTL_MS) {
                                 Pair(showItem, cached.second)
@@ -761,6 +765,9 @@ constructor(
         const val FAVORITES_LIST_NAME = "Upnext Favorites"
         const val MAX_CANDIDATE_SHOWS = 12
         const val SHOW_PROGRESS_CACHE_TTL_MS = 5 * 60 * 1000L
+        private const val MAX_CONCURRENT_TVMAZE_REQUESTS = 3
+        private const val MAX_CONCURRENT_PROGRESS_REQUESTS = 3
+        private const val WATCHLIST_IMAGE_REQUEST_SPACING_MS = 200L
         private const val HTTP_CONFLICT = 409
     }
 }
