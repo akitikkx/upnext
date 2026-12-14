@@ -69,8 +69,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -94,6 +97,7 @@ import com.theupnextapp.domain.TraktAuthState
 import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.domain.TraktUserListItem
 import com.theupnextapp.navigation.Destinations
+import com.theupnextapp.ui.components.CreateCustomListDialog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 
@@ -134,6 +138,9 @@ fun TraktAccountScreen(
     val userCustomLists by viewModel.userCustomLists.collectAsStateWithLifecycle()
     val selectedListTraktId by viewModel.selectedListTraktId.collectAsStateWithLifecycle()
     val isPullRefreshing by viewModel.isPullRefreshing.collectAsStateWithLifecycle()
+    val isCreatingCustomList by viewModel.isCreatingCustomList.collectAsStateWithLifecycle()
+    val customListFeedback by viewModel.customListFeedback.collectAsStateWithLifecycle()
+    var showCreateListDialog by rememberSaveable { mutableStateOf(false) }
 
     val onRefreshWatchlist = {
         viewModel.onRefreshWatchlist()
@@ -205,6 +212,18 @@ fun TraktAccountScreen(
         }
     }
 
+    LaunchedEffect(customListFeedback) {
+        customListFeedback?.let { message ->
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    duration = SnackbarDuration.Short,
+                )
+            }
+            viewModel.clearCustomListFeedback()
+        }
+    }
+
     Scaffold(
         topBar = {}, // Empty TopAppBar as MainScreen handles the title
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -232,6 +251,7 @@ fun TraktAccountScreen(
                 userCustomLists = userCustomLists,
                 selectedListTraktId = selectedListTraktId,
                 onSelectList = viewModel::onSelectList,
+                onCreateCustomListClick = { showCreateListDialog = true },
                 onStatusFilterChange = viewModel::onStatusFilterChange,
                 onRefreshWatchlist = onRefreshWatchlist,
                 contentPadding = contentPadding,
@@ -269,6 +289,21 @@ fun TraktAccountScreen(
                     onConfirmed = { viewModel.onDisconnectConfirm() },
                 )
             }
+
+            if (showCreateListDialog) {
+                CreateCustomListDialog(
+                    isCreating = isCreatingCustomList,
+                    onDismiss = { showCreateListDialog = false },
+                    onCreate = { name, description, privacy ->
+                        showCreateListDialog = false
+                        viewModel.onCreateCustomList(
+                            name = name,
+                            description = description,
+                            privacy = privacy,
+                        )
+                    },
+                )
+            }
         }
     }
 }
@@ -296,6 +331,7 @@ internal fun AccountContent(
     userCustomLists: List<TraktUserList> = emptyList(),
     selectedListTraktId: Int? = null,
     onSelectList: (Int?) -> Unit = {},
+    onCreateCustomListClick: (() -> Unit)? = null,
     onStatusFilterChange: (String?) -> Unit = {},
     onRefreshWatchlist: () -> Unit,
     onConnectToTraktClick: () -> Unit,
@@ -369,6 +405,7 @@ internal fun AccountContent(
                                 userCustomLists = userCustomLists,
                                 selectedListTraktId = selectedListTraktId,
                                 onSelectList = onSelectList,
+                                onCreateCustomListClick = onCreateCustomListClick,
                                 isLoading = isLoadingWatchlists,
                                 isPullRefreshing = isPullRefreshing,
                                 onStatusFilterChange = onStatusFilterChange,

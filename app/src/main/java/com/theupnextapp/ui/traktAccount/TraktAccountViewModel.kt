@@ -257,13 +257,59 @@ class TraktAccountViewModel
             }
         }
 
+        private val _isCreatingCustomList = MutableStateFlow(false)
+        val isCreatingCustomList: StateFlow<Boolean> = _isCreatingCustomList.asStateFlow()
+
+        private val _customListFeedback = MutableStateFlow<String?>(null)
+        val customListFeedback: StateFlow<String?> = _customListFeedback.asStateFlow()
+
+        fun clearCustomListFeedback() {
+            _customListFeedback.value = null
+        }
+
+        fun onCreateCustomList(
+            name: String,
+            description: String? = null,
+            privacy: String = "private",
+        ) {
+            val trimmedName = name.trim()
+            if (trimmedName.isEmpty()) return
+            viewModelScope.launch {
+                val token = traktRepository.getTraktAccessTokenSync()?.access_token ?: traktAccessToken.firstOrNull()?.access_token
+                if (token.isNullOrEmpty()) return@launch
+
+                _isCreatingCustomList.value = true
+                val result =
+                    traktRepository.createCustomList(
+                        token = token,
+                        name = trimmedName,
+                        description = description,
+                        privacy = privacy,
+                    )
+                result
+                    .onSuccess { createdList ->
+                        createdList.traktId?.let { _selectedListTraktId.value = it }
+                    }
+                    .onFailure { error ->
+                        _customListFeedback.value = error.message ?: "Failed to create custom list"
+                    }
+                _isCreatingCustomList.value = false
+            }
+        }
+
         fun onRemoveFromWatchlistClick(traktId: Int) {
             viewModelScope.launch {
                 val token = traktRepository.getTraktAccessTokenSync()?.access_token ?: traktAccessToken.firstOrNull()?.access_token
                 if (!token.isNullOrEmpty()) {
-                    traktRepository.removeFromWatchlist(traktId, token)
-                    // No immediate refreshWatchlist needed — optimistic local
-                    // delete in the repository gives instant UI feedback.
+                    val selectedListId = _selectedListTraktId.value
+                    if (selectedListId == null) {
+                        traktRepository.removeFromWatchlist(traktId, token)
+                    } else {
+                        val result = traktRepository.removeShowFromCustomList(token, selectedListId, traktId)
+                        result.onFailure { error ->
+                            _customListFeedback.value = error.message ?: "Failed to remove show from list"
+                        }
+                    }
                 }
             }
         }

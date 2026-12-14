@@ -47,12 +47,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ImageNotSupported
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -124,6 +126,7 @@ fun WatchlistListContent(
     userCustomLists: List<TraktUserList> = emptyList(),
     selectedListTraktId: Int? = null,
     onSelectList: (Int?) -> Unit = {},
+    onCreateCustomListClick: (() -> Unit)? = null,
     isLoading: Boolean = false,
     isPullRefreshing: Boolean = false,
     onStatusFilterChange: (String?) -> Unit = {},
@@ -164,6 +167,7 @@ fun WatchlistListContent(
                     userCustomLists = userCustomLists,
                     selectedListTraktId = selectedListTraktId,
                     onSelectList = onSelectList,
+                    onCreateCustomListClick = onCreateCustomListClick,
                     watchlistItemsSize = watchlistItems.size,
                     totalWatchlistCount = totalWatchlistCount,
                     watchlistSearchQuery = watchlistSearchQuery,
@@ -184,10 +188,10 @@ fun WatchlistListContent(
                         EmptyWatchlistContent()
                     }
                 }
-            } else if (selectedListTraktId == null) {
+            } else {
                 itemsIndexed(
                     items = watchlistItems,
-                    key = { _, item -> item.traktID ?: item.id ?: item.hashCode() },
+                    key = { _, item -> "${selectedListTraktId ?: "watchlist"}_${item.traktID ?: item.id ?: item.hashCode()}" },
                 ) { index, watchlistItem ->
                     val dismissState =
                         rememberSwipeToDismissBoxState(
@@ -213,7 +217,7 @@ fun WatchlistListContent(
                     )
 
                     if (index == 0) {
-                        LaunchedEffect(Unit) {
+                        LaunchedEffect(selectedListTraktId) {
                             delay(peekDelayMillis)
                             peekOffset = peekSlideOffset // Slide left
                             delay(peekReturnDelayMillis)
@@ -260,19 +264,6 @@ fun WatchlistListContent(
                         }
                     }
                 }
-            } else {
-                items(
-                    items = watchlistItems,
-                    key = { item -> item.traktID ?: item.id ?: item.hashCode() },
-                ) { watchlistItem ->
-                    Box(modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp)) {
-                        WatchlistListItemCard(
-                            item = watchlistItem,
-                            source = listSource,
-                            onClick = { onItemClick(watchlistItem) },
-                        )
-                    }
-                }
             }
 
             item { Spacer(modifier = Modifier.height(80.dp + contentPadding.calculateBottomPadding())) }
@@ -311,6 +302,7 @@ private fun WatchlistHeaderControls(
     userCustomLists: List<TraktUserList>,
     selectedListTraktId: Int?,
     onSelectList: (Int?) -> Unit,
+    onCreateCustomListClick: (() -> Unit)?,
     watchlistItemsSize: Int,
     totalWatchlistCount: Int,
     watchlistSearchQuery: String,
@@ -334,7 +326,7 @@ private fun WatchlistHeaderControls(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
     ) {
-        if (userCustomLists.isNotEmpty()) {
+        if (userCustomLists.isNotEmpty() || onCreateCustomListClick != null) {
             Row(
                 modifier =
                     Modifier
@@ -343,6 +335,7 @@ private fun WatchlistHeaderControls(
                         .padding(bottom = 8.dp)
                         .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 FilterChip(
                     selected = selectedListTraktId == null,
@@ -366,6 +359,23 @@ private fun WatchlistHeaderControls(
                             Text(chipText)
                         },
                         modifier = Modifier.bounceScale(),
+                    )
+                }
+                if (onCreateCustomListClick != null) {
+                    AssistChip(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCreateCustomListClick()
+                        },
+                        label = { Text(stringResource(id = R.string.custom_lists_new_list_button)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        modifier = Modifier.testTag("create_custom_list_chip"),
                     )
                 }
             }
@@ -457,9 +467,12 @@ private fun WatchlistHeaderControls(
         }
         val descriptionText =
             when {
-                currentCustomList != null ->
-                    currentCustomList.description?.takeIf { it.isNotBlank() }
-                        ?: stringResource(id = R.string.trakt_custom_list_default_description)
+                currentCustomList != null -> {
+                    val customDesc =
+                        currentCustomList.description?.takeIf { it.isNotBlank() }
+                            ?: stringResource(id = R.string.trakt_custom_list_default_description)
+                    "$customDesc\n${stringResource(id = R.string.custom_lists_swipe_hint)}"
+                }
                 else -> stringResource(id = R.string.watchlist_description)
             }
         Text(

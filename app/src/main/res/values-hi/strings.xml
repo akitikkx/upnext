@@ -184,5 +184,22 @@
     <string name="stats_retry_button">पुनः प्रयास करें</string>
     <string name="stats_guest_title">अपने टीवी आँकड़े ट्रैक करें</string>
     <string name="stats_guest_message">कुल देखा गया समय, स्ट्रीक, मासिक रुझान और अपने शीर्ष शो देखने के लिए अपना Trakt खाता कनेक्ट करें।</string>
+    <string name="custom_lists_button">सूचियाँ</string>
+    <string name="custom_lists_button_count">सूचियाँ (%1$d)</string>
+    <string name="custom_lists_sheet_title">सूचियाँ प्रबंधित करें</string>
+    <string name="custom_lists_sheet_empty">आपके पास अभी कोई कस्टम सूची नहीं है। अपने शो व्यवस्थित करने के लिए एक बनाएं।</string>
+    <string name="custom_lists_new_list_button">नई सूची</string>
+    <string name="custom_lists_create_dialog_title">कस्टम सूची बनाएं</string>
+    <string name="custom_lists_name_label">सूची का नाम</string>
+    <string name="custom_lists_name_placeholder">उदा. साइंस-फाई पसंदीदा</string>
+    <string name="custom_lists_description_label">विवरण (वैकल्पिक)</string>
+    <string name="custom_lists_privacy_label">गोपनीयता</string>
+    <string name="custom_lists_privacy_private">निजी</string>
+    <string name="custom_lists_privacy_public">सार्वजनिक</string>
+    <string name="custom_lists_create_action">बनाएं</string>
+    <string name="custom_lists_cancel_action">रद्द करें</string>
+    <string name="custom_lists_item_count">%1$d शो</string>
+    <string name="custom_lists_single_item_count">1 शो</string>
+    <string name="custom_lists_swipe_hint">देखने के लिए टैप करें, इस सूची से हटाने के लिए स्वाइप करें।</string>
 
 </resources>

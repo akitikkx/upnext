@@ -21,6 +21,7 @@
 
 package com.theupnextapp.repository
 
+import com.theupnextapp.database.DatabaseCustomListItem
 import com.theupnextapp.database.DatabaseTraktAccess
 import com.theupnextapp.database.DatabaseWatchHistory
 import com.theupnextapp.database.DatabaseWatchlistShows
@@ -217,6 +218,9 @@ class TraktRepositoryImpl(
 
     override fun getCustomListItems(listTraktId: Int): Flow<List<TraktUserListItem>> =
         traktDao.getCustomListItemsFlow(listTraktId).map { it.asDomainModel() }
+
+    override fun getCustomListIdsForShow(showTraktId: Int): Flow<Set<Int>> =
+        traktDao.getCustomListIdsForShowFlow(showTraktId).map { it.toSet() }
 
     override suspend fun getTraktAccessToken(code: String): Result<TraktAccessToken> {
         return traktAuthDataSource.getAccessToken(code)
@@ -452,6 +456,96 @@ class TraktRepositoryImpl(
             val result = traktAccountDataSource.refreshCustomListItems(token, listTraktId)
             if (result.isSuccess) {
                 enrichCustomListImages(listTraktId)
+            }
+            result
+        }
+    }
+
+    override suspend fun createCustomList(
+        token: String,
+        name: String,
+        description: String?,
+        privacy: String,
+    ): Result<TraktUserList> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            traktAccountDataSource.createCustomList(
+                token = token,
+                name = name,
+                description = description,
+                privacy = privacy,
+            )
+        }
+    }
+
+    override suspend fun addShowToCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+        title: String?,
+        originalImageUrl: String?,
+        mediumImageUrl: String?,
+        imdbID: String?,
+        tvMazeID: Int?,
+        year: String?,
+        network: String?,
+        status: String?,
+        rating: Double?,
+    ): Result<Unit> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            val existing = traktDao.getCustomListItem(listTraktId, showTraktId)
+            if (existing == null) {
+                traktDao.insertCustomListItem(
+                    DatabaseCustomListItem(
+                        listTraktId = listTraktId,
+                        traktID = showTraktId,
+                        id = showTraktId,
+                        title = title,
+                        year = year,
+                        mediumImageUrl = mediumImageUrl,
+                        originalImageUrl = originalImageUrl,
+                        imdbID = imdbID,
+                        slug = null,
+                        tmdbID = null,
+                        tvdbID = null,
+                        tvMazeID = tvMazeID,
+                        network = network,
+                        status = status,
+                        rating = rating,
+                        rank = null,
+                        listedAt = null,
+                    ),
+                )
+                traktDao.adjustCustomListItemCount(listTraktId, delta = 1)
+            }
+
+            val result = traktAccountDataSource.addShowToCustomList(token, listTraktId, showTraktId)
+            if (result.isFailure && existing == null) {
+                traktDao.deleteCustomListItem(listTraktId, showTraktId)
+                traktDao.adjustCustomListItemCount(listTraktId, delta = -1)
+            }
+            result
+        }
+    }
+
+    override suspend fun removeShowFromCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+    ): Result<Unit> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            val existing = traktDao.getCustomListItem(listTraktId, showTraktId)
+            if (existing != null) {
+                traktDao.deleteCustomListItem(listTraktId, showTraktId)
+                traktDao.adjustCustomListItemCount(listTraktId, delta = -1)
+            }
+
+            val result = traktAccountDataSource.removeShowFromCustomList(token, listTraktId, showTraktId)
+            if (result.isFailure && existing != null) {
+                traktDao.insertCustomListItem(existing)
+                traktDao.adjustCustomListItemCount(listTraktId, delta = 1)
             }
             result
         }

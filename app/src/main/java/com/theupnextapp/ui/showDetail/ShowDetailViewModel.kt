@@ -42,6 +42,7 @@ import com.theupnextapp.domain.TraktCast
 import com.theupnextapp.domain.TraktRelatedShows
 import com.theupnextapp.domain.TraktShowRating
 import com.theupnextapp.domain.TraktShowStats
+import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.domain.TraktUserListItem
 import com.theupnextapp.domain.emptyShowData
 import com.theupnextapp.repository.ShowDetailRepository
@@ -61,6 +62,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -167,6 +169,38 @@ class ShowDetailViewModel
 
         private val _traktId = MutableStateFlow<Int?>(null)
         val traktId: StateFlow<Int?> = _traktId.asStateFlow()
+
+        val userCustomLists: StateFlow<List<TraktUserList>> =
+            traktRepository.traktUserCustomLists
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(5000L),
+                    emptyList(),
+                )
+
+        val customListIdsContainingShow: StateFlow<Set<Int>> =
+            _traktId
+                .flatMapLatest { showTraktId ->
+                    if (showTraktId != null) {
+                        traktRepository.getCustomListIdsForShow(showTraktId)
+                    } else {
+                        flowOf(emptySet())
+                    }
+                }
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(5000L),
+                    emptySet(),
+                )
+
+        private val _updatingCustomListIds = MutableStateFlow<Set<Int>>(emptySet())
+        val updatingCustomListIds: StateFlow<Set<Int>> = _updatingCustomListIds.asStateFlow()
+
+        private val _isCreatingCustomList = MutableStateFlow(false)
+        val isCreatingCustomList: StateFlow<Boolean> = _isCreatingCustomList.asStateFlow()
+
+        private val _customListMessage = MutableStateFlow<String?>(null)
+        val customListMessage: StateFlow<String?> = _customListMessage.asStateFlow()
 
         data class ShowDetailUiState(
             val showSummary: ShowDetailSummary? = null,
@@ -955,6 +989,164 @@ class ShowDetailViewModel
 
         fun clearRatingMessage() {
             _uiState.update { it.copy(ratingMessage = null) }
+        }
+
+        fun clearCustomListMessage() {
+            _customListMessage.value = null
+        }
+
+        fun onOpenCustomListsSheet() {
+            viewModelScope.launch {
+                val token =
+                    traktRepository.getTraktAccessTokenSync()?.access_token
+                        ?: traktRepository.traktAccessToken.firstOrNull()?.access_token
+                if (token.isNullOrEmpty()) return@launch
+
+                traktRepository.refreshUserCustomLists(token)
+                val lists = traktRepository.traktUserCustomLists.firstOrNull().orEmpty()
+                lists.forEach { list ->
+                    val listId = list.traktId ?: return@forEach
+                    val existingItems = traktRepository.getCustomListItems(listId).firstOrNull().orEmpty()
+                    if (existingItems.isEmpty() && list.itemCount > 0) {
+                        traktRepository.refreshCustomListItems(token, listId)
+                    }
+                }
+            }
+        }
+
+        fun onToggleShowInCustomList(
+            listTraktId: Int,
+            listName: String,
+        ) {
+            viewModelScope.launch {
+                val token =
+                    traktRepository.getTraktAccessTokenSync()?.access_token
+                        ?: traktRepository.traktAccessToken.firstOrNull()?.access_token
+                if (token.isNullOrEmpty()) {
+                    _customListMessage.value = "Please log in to Trakt to manage lists."
+                    return@launch
+                }
+
+                val showTraktId = resolveShowTraktId()
+                if (showTraktId == null) {
+                    _customListMessage.value = "Unable to resolve Trakt ID for this show."
+                    return@launch
+                }
+
+                _updatingCustomListIds.update { it + listTraktId }
+                val isCurrentlyInList = customListIdsContainingShow.value.contains(listTraktId)
+                val result =
+                    if (isCurrentlyInList) {
+                        traktRepository.removeShowFromCustomList(
+                            token = token,
+                            listTraktId = listTraktId,
+                            showTraktId = showTraktId,
+                        )
+                    } else {
+                        val summary = uiState.value.showSummary
+                        traktRepository.addShowToCustomList(
+                            token = token,
+                            listTraktId = listTraktId,
+                            showTraktId = showTraktId,
+                            title = summary?.name,
+                            originalImageUrl = summary?.originalImageUrl,
+                            mediumImageUrl = summary?.mediumImageUrl,
+                            imdbID = summary?.imdbID,
+                            tvMazeID = summary?.id?.takeIf { it > 0 },
+                            year = summary?.premiered?.takeIf { it.length >= 4 }?.substring(0, 4),
+                            network = summary?.network,
+                            status = summary?.status,
+                            rating = showRating.value?.rating,
+                        )
+                    }
+
+                result
+                    .onSuccess {
+                        _customListMessage.value =
+                            if (isCurrentlyInList) {
+                                "Removed from $listName"
+                            } else {
+                                "Added to $listName"
+                            }
+                    }
+                    .onFailure { error ->
+                        _customListMessage.value = error.message ?: "Failed to update $listName"
+                    }
+
+                _updatingCustomListIds.update { it - listTraktId }
+            }
+        }
+
+        fun onCreateCustomListAndAddShow(
+            name: String,
+            description: String? = null,
+            privacy: String = "private",
+        ) {
+            val trimmedName = name.trim()
+            if (trimmedName.isEmpty()) return
+            viewModelScope.launch {
+                val token =
+                    traktRepository.getTraktAccessTokenSync()?.access_token
+                        ?: traktRepository.traktAccessToken.firstOrNull()?.access_token
+                if (token.isNullOrEmpty()) {
+                    _customListMessage.value = "Please log in to Trakt to create lists."
+                    return@launch
+                }
+
+                _isCreatingCustomList.value = true
+                val createResult =
+                    traktRepository.createCustomList(
+                        token = token,
+                        name = trimmedName,
+                        description = description,
+                        privacy = privacy,
+                    )
+                createResult
+                    .onSuccess { createdList ->
+                        val newListId = createdList.traktId
+                        val showTraktId = resolveShowTraktId()
+                        if (newListId != null && showTraktId != null) {
+                            val summary = uiState.value.showSummary
+                            val addResult =
+                                traktRepository.addShowToCustomList(
+                                    token = token,
+                                    listTraktId = newListId,
+                                    showTraktId = showTraktId,
+                                    title = summary?.name,
+                                    originalImageUrl = summary?.originalImageUrl,
+                                    mediumImageUrl = summary?.mediumImageUrl,
+                                    imdbID = summary?.imdbID,
+                                    tvMazeID = summary?.id?.takeIf { it > 0 },
+                                    year = summary?.premiered?.takeIf { it.length >= 4 }?.substring(0, 4),
+                                    network = summary?.network,
+                                    status = summary?.status,
+                                    rating = showRating.value?.rating,
+                                )
+                            _customListMessage.value =
+                                if (addResult.isSuccess) {
+                                    "Created $trimmedName and added show"
+                                } else {
+                                    "Created $trimmedName"
+                                }
+                        } else {
+                            _customListMessage.value = "Created $trimmedName"
+                        }
+                    }
+                    .onFailure { error ->
+                        _customListMessage.value = error.message ?: "Failed to create list"
+                    }
+                _isCreatingCustomList.value = false
+            }
+        }
+
+        private suspend fun resolveShowTraktId(): Int? {
+            _traktId.value?.let { return it }
+            val imdbId = uiState.value.showSummary?.imdbID ?: return null
+            val lookedUp = traktRepository.getTraktIdLookup(imdbId).getOrNull()
+            if (lookedUp != null) {
+                _traktId.value = lookedUp
+            }
+            return lookedUp
         }
 
         private fun fetchUserRating(imdbId: String?) {

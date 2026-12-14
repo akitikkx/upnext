@@ -240,6 +240,9 @@ interface TraktDao {
 
     // TRAKT CUSTOM LISTS
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCustomList(list: DatabaseCustomList)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCustomLists(lists: List<DatabaseCustomList>)
 
     @Query("SELECT * FROM trakt_custom_lists ORDER BY name ASC")
@@ -250,6 +253,9 @@ interface TraktDao {
 
     @Query("SELECT * FROM trakt_custom_lists WHERE traktId = :traktId LIMIT 1")
     suspend fun getCustomListByTraktId(traktId: Int): DatabaseCustomList?
+
+    @Query("UPDATE trakt_custom_lists SET itemCount = MAX(0, itemCount + :delta) WHERE traktId = :listTraktId")
+    suspend fun adjustCustomListItemCount(listTraktId: Int, delta: Int)
 
     @Query("DELETE FROM trakt_custom_lists WHERE traktId NOT IN (:activeTraktIds)")
     suspend fun deleteMissingCustomLists(activeTraktIds: List<Int>)
@@ -262,6 +268,9 @@ interface TraktDao {
 
     // TRAKT CUSTOM LIST ITEMS
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCustomListItem(item: DatabaseCustomListItem)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCustomListItems(items: List<DatabaseCustomListItem>)
 
     @Query("SELECT * FROM trakt_custom_list_items WHERE listTraktId = :listTraktId ORDER BY rank ASC, title ASC")
@@ -269,6 +278,15 @@ interface TraktDao {
 
     @Query("SELECT * FROM trakt_custom_list_items WHERE listTraktId = :listTraktId ORDER BY rank ASC, title ASC")
     suspend fun getCustomListItemsRaw(listTraktId: Int): List<DatabaseCustomListItem>
+
+    @Query("SELECT * FROM trakt_custom_list_items WHERE listTraktId = :listTraktId AND traktID = :showTraktId LIMIT 1")
+    suspend fun getCustomListItem(listTraktId: Int, showTraktId: Int): DatabaseCustomListItem?
+
+    @Query("SELECT listTraktId FROM trakt_custom_list_items WHERE traktID = :showTraktId")
+    fun getCustomListIdsForShowFlow(showTraktId: Int): Flow<List<Int>>
+
+    @Query("DELETE FROM trakt_custom_list_items WHERE listTraktId = :listTraktId AND traktID = :showTraktId")
+    suspend fun deleteCustomListItem(listTraktId: Int, showTraktId: Int)
 
     @Query("DELETE FROM trakt_custom_list_items WHERE listTraktId = :listTraktId")
     suspend fun clearCustomListItems(listTraktId: Int)

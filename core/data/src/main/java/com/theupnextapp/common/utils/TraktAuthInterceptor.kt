@@ -96,6 +96,15 @@ constructor(
                 path.endsWith("/stats") -> {
                     """{"shows":{"watched":0},"episodes":{"plays":0,"watched":0,"minutes":0},"ratings":{"total":0,"distribution":{}},"lists":0}"""
                 }
+                request.method == "POST" && path.endsWith("/items/remove") -> {
+                    """{"deleted":{"shows":1},"not_found":{"shows":[]}}"""
+                }
+                request.method == "POST" && path.endsWith("/items") -> {
+                    """{"added":{"shows":1},"existing":{"shows":0},"not_found":{"shows":[]}}"""
+                }
+                request.method == "POST" && path.endsWith("/lists") -> {
+                    """{"name":"Mock List","description":"","privacy":"private","item_count":0,"likes":0,"ids":{"trakt":999,"slug":"mock-list"}}"""
+                }
                 path.startsWith("/calendars/my") ||
                     path.startsWith("/sync") ||
                     path.startsWith("/recommendations") ||

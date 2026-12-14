@@ -428,4 +428,21 @@
     <string name="stats_retry_button">Retry</string>
     <string name="stats_guest_title">Track your TV stats</string>
     <string name="stats_guest_message">Connect your Trakt account to see total time watched, streaks, monthly trends, and your top series.</string>
+    <string name="custom_lists_button">Lists</string>
+    <string name="custom_lists_button_count">Lists (%1$d)</string>
+    <string name="custom_lists_sheet_title">Manage Lists</string>
+    <string name="custom_lists_sheet_empty">You don\'t have any custom lists yet. Create one to organize your shows.</string>
+    <string name="custom_lists_new_list_button">New List</string>
+    <string name="custom_lists_create_dialog_title">Create Custom List</string>
+    <string name="custom_lists_name_label">List name</string>
+    <string name="custom_lists_name_placeholder">e.g. Sci-Fi Favorites</string>
+    <string name="custom_lists_description_label">Description (optional)</string>
+    <string name="custom_lists_privacy_label">Privacy</string>
+    <string name="custom_lists_privacy_private">Private</string>
+    <string name="custom_lists_privacy_public">Public</string>
+    <string name="custom_lists_create_action">Create</string>
+    <string name="custom_lists_cancel_action">Cancel</string>
+    <string name="custom_lists_item_count">%1$d shows</string>
+    <string name="custom_lists_single_item_count">1 show</string>
+    <string name="custom_lists_swipe_hint">Tap to view, swipe to remove from this list.</string>
 </resources>
