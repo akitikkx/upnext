@@ -93,6 +93,9 @@ constructor(
                 path.startsWith("/users/settings") -> {
                     """{"user":{"username":"UpnextTester","name":"Tester","vip":false}}"""
                 }
+                path.endsWith("/stats") -> {
+                    """{"shows":{"watched":0},"episodes":{"plays":0,"watched":0,"minutes":0},"ratings":{"total":0,"distribution":{}},"lists":0}"""
+                }
                 path.startsWith("/calendars/my") ||
                     path.startsWith("/sync") ||
                     path.startsWith("/recommendations") ||

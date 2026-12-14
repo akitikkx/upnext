@@ -22,6 +22,7 @@
 package com.theupnextapp.datasource
 
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.gson.Gson
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.theupnextapp.database.TraktDao
@@ -29,11 +30,11 @@ import com.theupnextapp.database.UpnextDao
 import com.theupnextapp.network.TraktService
 import com.theupnextapp.network.TvMazeService
 import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsEpisodes
-import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsLists
+import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsProgress
 import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsRatings
 import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsShows
-import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsWatchlist
+import com.theupnextapp.network.models.trakt.asDomainModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
@@ -58,6 +59,7 @@ class TraktUserStatsDataSourceTest {
         Moshi.Builder()
             .add(KotlinJsonAdapterFactory())
             .build()
+    private val gson = Gson()
 
     private lateinit var dataSource: TraktAccountDataSource
 
@@ -75,6 +77,37 @@ class TraktUserStatsDataSourceTest {
     }
 
     @Test
+    fun `Gson deserializes live Trakt users me stats JSON payload cleanly`() {
+        val liveTraktJson =
+            """
+            {
+              "movies": {"plays":12,"watched":12,"minutes":1545,"collected":0,"ratings":0,"comments":0},
+              "shows": {"watched":145,"collected":0,"ratings":33,"comments":0},
+              "seasons": {"ratings":0,"comments":0},
+              "episodes": {"plays":5735,"watched":5616,"minutes":261651,"collected":0,"ratings":0,"comments":0},
+              "network": {"friends":2,"followers":11,"following":3},
+              "ratings": {"total":33,"distribution":{"1":0,"2":0,"3":0,"4":0,"5":1,"6":1,"7":10,"8":11,"9":8,"10":2}},
+              "progress": {"started":37,"finished":108,"dropped":0},
+              "lists": 1,
+              "list_comments": 0,
+              "total_minutes": 263196,
+              "total_plays": 5747
+            }
+            """.trimIndent()
+
+        val parsed = gson.fromJson(liveTraktJson, NetworkTraktUserStatsResponse::class.java)
+        val domain = parsed.asDomainModel()
+
+        assertEquals(5616, domain.episodesWatched)
+        assertEquals(5735, domain.episodesPlays)
+        assertEquals(261651, domain.episodesMinutes)
+        assertEquals(145, domain.showsWatched)
+        assertEquals(33, domain.ratingsTotal)
+        assertEquals(11, domain.ratingsDistribution[8])
+        assertEquals(1, domain.personalLists)
+    }
+
+    @Test
     fun `getUserStats maps Trakt response into domain model and filters invalid rating keys`() =
         runBlocking {
             val response =
@@ -86,8 +119,8 @@ class TraktUserStatsDataSourceTest {
                             total = 85,
                             distribution = mapOf("8" to 40, "9" to 30, "10" to 15, "bad" to 5, "11" to 2),
                         ),
-                    lists = NetworkTraktUserStatsLists(personal = 4),
-                    watchlist = NetworkTraktUserStatsWatchlist(shows = 18),
+                    progress = NetworkTraktUserStatsProgress(started = 10, finished = 32, dropped = 0),
+                    lists = 4,
                 )
             whenever(traktService.getUserStatsAsync(eq("Bearer my_token")))
                 .thenReturn(CompletableDeferred(response))
@@ -102,7 +135,6 @@ class TraktUserStatsDataSourceTest {
             assertEquals(42, stats.showsWatched)
             assertEquals(85, stats.ratingsTotal)
             assertEquals(mapOf(8 to 40, 9 to 30, 10 to 15), stats.ratingsDistribution)
-            assertEquals(18, stats.watchlistShows)
             assertEquals(4, stats.personalLists)
         }
 
