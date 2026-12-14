@@ -28,18 +28,19 @@ jobs:
             echo "has_changes=true" >> $GITHUB_OUTPUT
             echo "Workflow dispatch triggered. Forcing deploy."
           else
-            LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+            LATEST_TAG=$(git describe --tags --abbrev=0 --match "v*" 2>/dev/null || echo "")
             if [ -z "$LATEST_TAG" ]; then
               echo "has_changes=true" >> $GITHUB_OUTPUT
               echo "No release tags found in repository. Proceeding with deploy."
             else
-              COMMITS_COUNT=$(git rev-list "${LATEST_TAG}..HEAD" --count)
-              if [ "$COMMITS_COUNT" -gt 0 ]; then
+              CHANGED_FILES=$(git diff --name-only "${LATEST_TAG}..HEAD" -- . ':!version.properties')
+              if [ -n "$CHANGED_FILES" ]; then
+                CHANGED_COUNT=$(echo "$CHANGED_FILES" | wc -l | tr -d ' ')
                 echo "has_changes=true" >> $GITHUB_OUTPUT
-                echo "Found $COMMITS_COUNT new commit(s) since latest tag $LATEST_TAG. Proceeding with deploy."
+                echo "Found $CHANGED_COUNT changed file(s) (excluding version.properties) since latest tag $LATEST_TAG. Proceeding with deploy."
               else
                 echo "has_changes=false" >> $GITHUB_OUTPUT
-                echo "No new commits since latest tag $LATEST_TAG. Skipping deploy."
+                echo "No file changes (excluding version.properties) since latest tag $LATEST_TAG. Skipping deploy."
               fi
             fi
           fi
