@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -80,15 +81,23 @@ class AppSmokeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.waitForIdle()
 
+        // Wait until either Onboarding ("Skip") or Main Navigation Scaffold has finished initial DataStore load
+        composeTestRule.waitUntil(timeoutMillis = 10_000L) {
+            composeTestRule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() ||
+                composeTestRule.onAllNodesWithTag("navigation_suite_scaffold", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+        }
+
         // 1. Handle Onboarding Screen if it shows up
-        val isOnboardingVisible = runCatching {
-            composeTestRule.onNodeWithText("Skip").assertExists()
-            true
-        }.getOrDefault(false)
+        val isOnboardingVisible =
+            composeTestRule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty()
 
         if (isOnboardingVisible) {
             composeTestRule.onNodeWithText("Skip").performClick()
-            composeTestRule.waitForIdle()
+            composeTestRule.waitUntil(timeoutMillis = 10_000L) {
+                composeTestRule.onAllNodesWithTag("navigation_suite_scaffold", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
         // 2. Verify that the Main Navigation Scaffold is loaded
