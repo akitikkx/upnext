@@ -449,6 +449,67 @@ class FakeTraktRepository : TraktRepository {
         flow.value = items
     }
 
+    private val customListIdsForShowMap = mutableMapOf<Int, MutableStateFlow<Set<Int>>>()
+    var createCustomListResult: Result<TraktUserList> = Result.success(TraktUserList(traktId = 999, name = "New List"))
+    var addShowToCustomListResult: Result<Unit> = Result.success(Unit)
+    var removeShowFromCustomListResult: Result<Unit> = Result.success(Unit)
+    val addedCustomListCalls = mutableListOf<Pair<Int, Int>>()
+    val removedCustomListCalls = mutableListOf<Pair<Int, Int>>()
+
+    override fun getCustomListIdsForShow(showTraktId: Int): Flow<Set<Int>> =
+        customListIdsForShowMap.getOrPut(showTraktId) { MutableStateFlow(emptySet()) }
+
+    fun setCustomListIdsForShow(showTraktId: Int, listIds: Set<Int>) {
+        customListIdsForShowMap.getOrPut(showTraktId) { MutableStateFlow(emptySet()) }.value = listIds
+    }
+
+    override suspend fun createCustomList(
+        token: String,
+        name: String,
+        description: String?,
+        privacy: String,
+    ): Result<TraktUserList> {
+        createCustomListResult.onSuccess { created ->
+            _traktUserCustomLists.value = _traktUserCustomLists.value + created
+        }
+        return createCustomListResult
+    }
+
+    override suspend fun addShowToCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+        title: String?,
+        originalImageUrl: String?,
+        mediumImageUrl: String?,
+        imdbID: String?,
+        tvMazeID: Int?,
+        year: String?,
+        network: String?,
+        status: String?,
+        rating: Double?,
+    ): Result<Unit> {
+        addedCustomListCalls.add(listTraktId to showTraktId)
+        if (addShowToCustomListResult.isSuccess) {
+            val flow = customListIdsForShowMap.getOrPut(showTraktId) { MutableStateFlow(emptySet()) }
+            flow.value = flow.value + listTraktId
+        }
+        return addShowToCustomListResult
+    }
+
+    override suspend fun removeShowFromCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+    ): Result<Unit> {
+        removedCustomListCalls.add(listTraktId to showTraktId)
+        if (removeShowFromCustomListResult.isSuccess) {
+            val flow = customListIdsForShowMap.getOrPut(showTraktId) { MutableStateFlow(emptySet()) }
+            flow.value = flow.value - listTraktId
+        }
+        return removeShowFromCustomListResult
+    }
+
     fun setLoading(loading: Boolean) {
         _isLoading.value = loading
     }

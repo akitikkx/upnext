@@ -160,7 +160,7 @@ interface TraktService {
         @Body networkTraktAddShowToListRequest: NetworkTraktAddShowToListRequest,
     ): Deferred<NetworkTraktAddShowToListResponse>
 
-    @GET("users/{id}/lists/{list_id}/items/remove")
+    @POST("users/{id}/lists/{list_id}/items/remove")
     fun removeShowFromCustomListAsync(
         @Header("Authorization") token: String,
         @Path("id") userSlug: String,

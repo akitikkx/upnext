@@ -234,6 +234,11 @@ class FakeTraktDao : TraktDao {
     private val _customLists = mutableListOf<DatabaseCustomList>()
     private val _customListItems = mutableListOf<DatabaseCustomListItem>()
 
+    override suspend fun insertCustomList(list: DatabaseCustomList) {
+        _customLists.removeAll { it.traktId == list.traktId }
+        _customLists.add(list)
+    }
+
     override suspend fun insertCustomLists(lists: List<DatabaseCustomList>) {
         _customLists.removeAll { existing -> lists.any { it.traktId == existing.traktId } }
         _customLists.addAll(lists)
@@ -246,6 +251,14 @@ class FakeTraktDao : TraktDao {
     override suspend fun getCustomListByTraktId(traktId: Int): DatabaseCustomList? =
         _customLists.firstOrNull { it.traktId == traktId }
 
+    override suspend fun adjustCustomListItemCount(listTraktId: Int, delta: Int) {
+        for (i in _customLists.indices) {
+            if (_customLists[i].traktId == listTraktId) {
+                _customLists[i] = _customLists[i].copy(itemCount = (_customLists[i].itemCount + delta).coerceAtLeast(0))
+            }
+        }
+    }
+
     override suspend fun deleteMissingCustomLists(activeTraktIds: List<Int>) {
         _customLists.removeAll { it.traktId !in activeTraktIds }
     }
@@ -256,6 +269,11 @@ class FakeTraktDao : TraktDao {
 
     override suspend fun clearCustomLists() {
         _customLists.clear()
+    }
+
+    override suspend fun insertCustomListItem(item: DatabaseCustomListItem) {
+        _customListItems.removeAll { it.listTraktId == item.listTraktId && it.traktID == item.traktID }
+        _customListItems.add(item)
     }
 
     override suspend fun insertCustomListItems(items: List<DatabaseCustomListItem>) {
@@ -270,6 +288,16 @@ class FakeTraktDao : TraktDao {
 
     override suspend fun getCustomListItemsRaw(listTraktId: Int): List<DatabaseCustomListItem> =
         _customListItems.filter { it.listTraktId == listTraktId }
+
+    override suspend fun getCustomListItem(listTraktId: Int, showTraktId: Int): DatabaseCustomListItem? =
+        _customListItems.firstOrNull { it.listTraktId == listTraktId && it.traktID == showTraktId }
+
+    override fun getCustomListIdsForShowFlow(showTraktId: Int): Flow<List<Int>> =
+        flowOf(_customListItems.filter { it.traktID == showTraktId }.map { it.listTraktId })
+
+    override suspend fun deleteCustomListItem(listTraktId: Int, showTraktId: Int) {
+        _customListItems.removeAll { it.listTraktId == listTraktId && it.traktID == showTraktId }
+    }
 
     override suspend fun clearCustomListItems(listTraktId: Int) {
         _customListItems.removeAll { it.listTraktId == listTraktId }

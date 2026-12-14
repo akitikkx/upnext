@@ -50,6 +50,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
@@ -118,6 +120,7 @@ import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.ui.animation.SharedTransitionKeys
 import com.theupnextapp.ui.animation.renderInSharedTransitionOverlayIfAvailable
 import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
+import com.theupnextapp.ui.components.ManageCustomListsBottomSheet
 import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.launch
 import org.jsoup.Jsoup
@@ -155,6 +158,12 @@ fun ShowDetailScreen(
     val navigateToSeasons by viewModel.navigateToSeasons.collectAsStateWithLifecycle()
     val isLoadingGlobal by viewModel.isLoading.collectAsStateWithLifecycle()
     val traktId by viewModel.traktId.collectAsStateWithLifecycle()
+    val userCustomLists by viewModel.userCustomLists.collectAsStateWithLifecycle()
+    val customListIdsContainingShow by viewModel.customListIdsContainingShow.collectAsStateWithLifecycle()
+    val updatingCustomListIds by viewModel.updatingCustomListIds.collectAsStateWithLifecycle()
+    val isCreatingCustomList by viewModel.isCreatingCustomList.collectAsStateWithLifecycle()
+    val customListMessage by viewModel.customListMessage.collectAsStateWithLifecycle()
+    var showCustomListsSheet by rememberSaveable { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -191,6 +200,15 @@ fun ShowDetailScreen(
                 snackbarHostState.showSnackbar(message)
             }
             viewModel.clearRatingMessage()
+        }
+    }
+
+    LaunchedEffect(customListMessage) {
+        customListMessage?.let { message ->
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(message)
+            }
+            viewModel.clearCustomListMessage()
         }
     }
 
@@ -232,6 +250,11 @@ fun ShowDetailScreen(
                     onSeasonsClick = { viewModel.onSeasonsClick() },
                     onWatchlistClick = { viewModel.onAddRemoveWatchlistClick() },
                     onRateClick = { rating -> viewModel.onRateShow(rating) },
+                    customListCount = customListIdsContainingShow.size,
+                    onManageListsClick = {
+                        viewModel.onOpenCustomListsSheet()
+                        showCustomListsSheet = true
+                    },
                     onCastItemClick = { castItem ->
                         val personId = castItem.traktId?.toString()
                         val name = castItem.name
@@ -274,6 +297,26 @@ fun ShowDetailScreen(
                     viewModel.onShowDetailNavigationComplete()
                 }
             }
+
+            if (showCustomListsSheet) {
+                ManageCustomListsBottomSheet(
+                    customLists = userCustomLists,
+                    memberListIds = customListIdsContainingShow,
+                    updatingListIds = updatingCustomListIds,
+                    isCreatingList = isCreatingCustomList,
+                    onToggleList = { listTraktId, listName ->
+                        viewModel.onToggleShowInCustomList(listTraktId, listName)
+                    },
+                    onCreateNewList = { name, description, privacy ->
+                        viewModel.onCreateCustomListAndAddShow(
+                            name = name,
+                            description = description,
+                            privacy = privacy,
+                        )
+                    },
+                    onDismiss = { showCustomListsSheet = false },
+                )
+            }
         }
     }
 }
@@ -291,6 +334,8 @@ fun DetailArea(
     onSeasonsClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onRateClick: (Int) -> Unit,
+    customListCount: Int = 0,
+    onManageListsClick: (() -> Unit)? = null,
     onCastItemClick: (item: TraktCast) -> Unit,
     onSimilarShowClick: (item: TraktRelatedShows) -> Unit,
     onRetry: () -> Unit,
@@ -314,6 +359,8 @@ fun DetailArea(
                 onSeasonsClick = onSeasonsClick,
                 onWatchlistClick = onWatchlistClick,
                 onRateClick = onRateClick,
+                customListCount = customListCount,
+                onManageListsClick = onManageListsClick,
                 onCastItemClick = onCastItemClick,
                 onSimilarShowClick = onSimilarShowClick,
                 onRetry = onRetry,
@@ -333,6 +380,8 @@ fun DetailArea(
                 onSeasonsClick = onSeasonsClick,
                 onWatchlistClick = onWatchlistClick,
                 onRateClick = onRateClick,
+                customListCount = customListCount,
+                onManageListsClick = onManageListsClick,
                 onCastItemClick = onCastItemClick,
                 onSimilarShowClick = onSimilarShowClick,
                 onRetry = onRetry,
@@ -357,6 +406,8 @@ private fun CompactDetailArea(
     onSeasonsClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onRateClick: (Int) -> Unit,
+    customListCount: Int = 0,
+    onManageListsClick: (() -> Unit)? = null,
     onCastItemClick: (item: TraktCast) -> Unit,
     onSimilarShowClick: (item: TraktRelatedShows) -> Unit,
     onRetry: () -> Unit,
@@ -471,6 +522,8 @@ private fun CompactDetailArea(
                             onSeasonsClick = onSeasonsClick,
                             onWatchlistClick = onWatchlistClick,
                             onRateClick = onRateClick,
+                            customListCount = customListCount,
+                            onManageListsClick = onManageListsClick,
                             widthSizeClass = windowSizeClass,
                         )
                     }
@@ -544,6 +597,8 @@ private fun ExpandedDetailArea(
     onSeasonsClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onRateClick: (Int) -> Unit,
+    customListCount: Int = 0,
+    onManageListsClick: (() -> Unit)? = null,
     onCastItemClick: (item: TraktCast) -> Unit,
     onSimilarShowClick: (item: TraktRelatedShows) -> Unit,
     onRetry: () -> Unit,
@@ -647,6 +702,8 @@ private fun ExpandedDetailArea(
                         onSeasonsClick = onSeasonsClick,
                         onWatchlistClick = onWatchlistClick,
                         onRateClick = onRateClick,
+                        customListCount = customListCount,
+                        onManageListsClick = onManageListsClick,
                         widthSizeClass = windowSizeClass,
                     )
                 }
@@ -761,6 +818,8 @@ fun ShowDetailButtons(
     onSeasonsClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onRateClick: (Int) -> Unit = {},
+    customListCount: Int = 0,
+    onManageListsClick: (() -> Unit)? = null,
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
 ) {
     var showRatingSheet by rememberSaveable { mutableStateOf(false) }
@@ -777,6 +836,8 @@ fun ShowDetailButtons(
             onSeasonsClick = onSeasonsClick,
             onWatchlistClick = onWatchlistClick,
             onRateClick = { showRatingSheet = true },
+            customListCount = customListCount,
+            onManageListsClick = onManageListsClick,
             buttonSpacing = buttonSpacing,
         )
     } else {
@@ -789,6 +850,8 @@ fun ShowDetailButtons(
             onSeasonsClick = onSeasonsClick,
             onWatchlistClick = onWatchlistClick,
             onRateClick = { showRatingSheet = true },
+            customListCount = customListCount,
+            onManageListsClick = onManageListsClick,
             buttonSpacing = buttonSpacing,
         )
     }
@@ -815,6 +878,8 @@ private fun ShowDetailButtonsExpanded(
     onSeasonsClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onRateClick: () -> Unit,
+    customListCount: Int = 0,
+    onManageListsClick: (() -> Unit)? = null,
     buttonSpacing: Dp,
 ) {
     Column(
@@ -932,6 +997,38 @@ private fun ShowDetailButtonsExpanded(
                     )
                 }
             }
+
+            if (onManageListsClick != null) {
+                OutlinedButton(
+                    onClick = onManageListsClick,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("manage_custom_lists_button"),
+                ) {
+                    Icon(
+                        imageVector =
+                            if (customListCount > 0) {
+                                Icons.AutoMirrored.Filled.PlaylistAddCheck
+                            } else {
+                                Icons.AutoMirrored.Filled.PlaylistAdd
+                            },
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text =
+                            if (customListCount > 0) {
+                                stringResource(id = R.string.custom_lists_button_count, customListCount)
+                            } else {
+                                stringResource(id = R.string.custom_lists_button)
+                            },
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
@@ -946,6 +1043,8 @@ private fun ShowDetailButtonsCompact(
     onSeasonsClick: () -> Unit,
     onWatchlistClick: () -> Unit,
     onRateClick: () -> Unit,
+    customListCount: Int = 0,
+    onManageListsClick: (() -> Unit)? = null,
     buttonSpacing: Dp,
 ) {
     Row(
@@ -1057,6 +1156,38 @@ private fun ShowDetailButtonsCompact(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (userRating != null) "$userRating★" else stringResource(id = R.string.show_detail_rating_heading),
+                    )
+                }
+            }
+
+            if (onManageListsClick != null) {
+                OutlinedButton(
+                    onClick = onManageListsClick,
+                    modifier =
+                        Modifier
+                            .widthIn(min = 120.dp)
+                            .fillMaxHeight()
+                            .testTag("manage_custom_lists_button"),
+                ) {
+                    Icon(
+                        imageVector =
+                            if (customListCount > 0) {
+                                Icons.AutoMirrored.Filled.PlaylistAddCheck
+                            } else {
+                                Icons.AutoMirrored.Filled.PlaylistAdd
+                            },
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text =
+                            if (customListCount > 0) {
+                                stringResource(id = R.string.custom_lists_button_count, customListCount)
+                            } else {
+                                stringResource(id = R.string.custom_lists_button)
+                            },
+                        maxLines = 1,
                     )
                 }
             }

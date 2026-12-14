@@ -184,5 +184,22 @@
     <string name="stats_retry_button">Erneut versuchen</string>
     <string name="stats_guest_title">Verfolge deine TV-Statistiken</string>
     <string name="stats_guest_message">Verbinde dein Trakt-Konto, um deine Sehzeit, Serien-Streaks, monatliche Trends und Top-Serien zu sehen.</string>
+    <string name="custom_lists_button">Listen</string>
+    <string name="custom_lists_button_count">Listen (%1$d)</string>
+    <string name="custom_lists_sheet_title">Listen verwalten</string>
+    <string name="custom_lists_sheet_empty">Du hast noch keine eigenen Listen. Erstelle eine, um deine Serien zu organisieren.</string>
+    <string name="custom_lists_new_list_button">Neue Liste</string>
+    <string name="custom_lists_create_dialog_title">Eigene Liste erstellen</string>
+    <string name="custom_lists_name_label">Listenname</string>
+    <string name="custom_lists_name_placeholder">z. B. Sci-Fi-Favoriten</string>
+    <string name="custom_lists_description_label">Beschreibung (optional)</string>
+    <string name="custom_lists_privacy_label">Sichtbarkeit</string>
+    <string name="custom_lists_privacy_private">Privat</string>
+    <string name="custom_lists_privacy_public">Öffentlich</string>
+    <string name="custom_lists_create_action">Erstellen</string>
+    <string name="custom_lists_cancel_action">Abbrechen</string>
+    <string name="custom_lists_item_count">%1$d Serien</string>
+    <string name="custom_lists_single_item_count">1 Serie</string>
+    <string name="custom_lists_swipe_hint">Tippen zum Ansehen, wischen zum Entfernen aus dieser Liste.</string>
 
 </resources>

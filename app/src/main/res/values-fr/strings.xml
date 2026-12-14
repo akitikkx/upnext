@@ -184,5 +184,22 @@
     <string name="stats_retry_button">Réessayer</string>
     <string name="stats_guest_title">Suivez vos statistiques TV</string>
     <string name="stats_guest_message">Connectez votre compte Trakt pour voir votre temps de visionnage, vos séries d\'affilée, vos tendances mensuelles et vos meilleures séries.</string>
+    <string name="custom_lists_button">Listes</string>
+    <string name="custom_lists_button_count">Listes (%1$d)</string>
+    <string name="custom_lists_sheet_title">Gérer les listes</string>
+    <string name="custom_lists_sheet_empty">Vous n\'avez pas encore de liste personnalisée. Créez-en une pour organiser vos séries.</string>
+    <string name="custom_lists_new_list_button">Nouvelle liste</string>
+    <string name="custom_lists_create_dialog_title">Créer une liste personnalisée</string>
+    <string name="custom_lists_name_label">Nom de la liste</string>
+    <string name="custom_lists_name_placeholder">ex. Favoris Sci-Fi</string>
+    <string name="custom_lists_description_label">Description (facultatif)</string>
+    <string name="custom_lists_privacy_label">Confidentialité</string>
+    <string name="custom_lists_privacy_private">Privée</string>
+    <string name="custom_lists_privacy_public">Publique</string>
+    <string name="custom_lists_create_action">Créer</string>
+    <string name="custom_lists_cancel_action">Annuler</string>
+    <string name="custom_lists_item_count">%1$d séries</string>
+    <string name="custom_lists_single_item_count">1 série</string>
+    <string name="custom_lists_swipe_hint">Appuyez pour voir, glissez pour retirer de cette liste.</string>
 
 </resources>

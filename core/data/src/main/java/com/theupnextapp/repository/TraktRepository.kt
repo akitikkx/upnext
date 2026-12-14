@@ -161,8 +161,34 @@ interface TraktRepository : TrackingProvider {
 
     // Custom Lists Management
     fun getCustomListItems(listTraktId: Int): Flow<List<TraktUserListItem>>
+    fun getCustomListIdsForShow(showTraktId: Int): Flow<Set<Int>>
     suspend fun refreshUserCustomLists(token: String): Result<Unit>
     suspend fun refreshCustomListItems(token: String, listTraktId: Int): Result<Unit>
+    suspend fun createCustomList(
+        token: String,
+        name: String,
+        description: String? = null,
+        privacy: String = "private",
+    ): Result<TraktUserList>
+    suspend fun addShowToCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+        title: String? = null,
+        originalImageUrl: String? = null,
+        mediumImageUrl: String? = null,
+        imdbID: String? = null,
+        tvMazeID: Int? = null,
+        year: String? = null,
+        network: String? = null,
+        status: String? = null,
+        rating: Double? = null,
+    ): Result<Unit>
+    suspend fun removeShowFromCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+    ): Result<Unit>
 
     // Public lists refresh
     suspend fun refreshTraktTrendingShows(forceRefresh: Boolean)

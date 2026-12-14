@@ -184,5 +184,22 @@
     <string name="stats_retry_button">Tentar novamente</string>
     <string name="stats_guest_title">Acompanhe suas estatísticas de TV</string>
     <string name="stats_guest_message">Conecte sua conta Trakt para ver o tempo total assistido, sequências, tendências mensais e suas séries favoritas.</string>
+    <string name="custom_lists_button">Listas</string>
+    <string name="custom_lists_button_count">Listas (%1$d)</string>
+    <string name="custom_lists_sheet_title">Gerenciar listas</string>
+    <string name="custom_lists_sheet_empty">Você ainda não tem listas personalizadas. Crie uma para organizar suas séries.</string>
+    <string name="custom_lists_new_list_button">Nova lista</string>
+    <string name="custom_lists_create_dialog_title">Criar lista personalizada</string>
+    <string name="custom_lists_name_label">Nome da lista</string>
+    <string name="custom_lists_name_placeholder">ex.: Favoritas de Ficção Científica</string>
+    <string name="custom_lists_description_label">Descrição (opcional)</string>
+    <string name="custom_lists_privacy_label">Privacidade</string>
+    <string name="custom_lists_privacy_private">Privada</string>
+    <string name="custom_lists_privacy_public">Pública</string>
+    <string name="custom_lists_create_action">Criar</string>
+    <string name="custom_lists_cancel_action">Cancelar</string>
+    <string name="custom_lists_item_count">%1$d séries</string>
+    <string name="custom_lists_single_item_count">1 série</string>
+    <string name="custom_lists_swipe_hint">Toque para ver, deslize para remover desta lista.</string>
 
 </resources>

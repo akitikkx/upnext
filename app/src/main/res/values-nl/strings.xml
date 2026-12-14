@@ -184,5 +184,22 @@
     <string name="stats_retry_button">Opnieuw proberen</string>
     <string name="stats_guest_title">Volg je tv-statistieken</string>
     <string name="stats_guest_message">Koppel je Trakt-account om je totale kijktijd, reeksen, maandelijkse trends en topseries te zien.</string>
+    <string name="custom_lists_button">Lijsten</string>
+    <string name="custom_lists_button_count">Lijsten (%1$d)</string>
+    <string name="custom_lists_sheet_title">Lijsten beheren</string>
+    <string name="custom_lists_sheet_empty">Je hebt nog geen aangepaste lijsten. Maak er een om je series te ordenen.</string>
+    <string name="custom_lists_new_list_button">Nieuwe lijst</string>
+    <string name="custom_lists_create_dialog_title">Aangepaste lijst maken</string>
+    <string name="custom_lists_name_label">Lijstnaam</string>
+    <string name="custom_lists_name_placeholder">bijv. Sci-Fi favorieten</string>
+    <string name="custom_lists_description_label">Beschrijving (optioneel)</string>
+    <string name="custom_lists_privacy_label">Privacy</string>
+    <string name="custom_lists_privacy_private">Privé</string>
+    <string name="custom_lists_privacy_public">Openbaar</string>
+    <string name="custom_lists_create_action">Maken</string>
+    <string name="custom_lists_cancel_action">Annuleren</string>
+    <string name="custom_lists_item_count">%1$d series</string>
+    <string name="custom_lists_single_item_count">1 serie</string>
+    <string name="custom_lists_swipe_hint">Tik om te bekijken, veeg om uit deze lijst te verwijderen.</string>
 
 </resources>

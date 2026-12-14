@@ -29,8 +29,10 @@ import com.theupnextapp.database.DatabaseCustomListItem
 import com.theupnextapp.database.DatabaseWatchlistShows
 import com.theupnextapp.database.TraktDao
 import com.theupnextapp.database.UpnextDao
+import com.theupnextapp.database.asDomainModel
 import com.theupnextapp.domain.ShowSeasonEpisode
 import com.theupnextapp.domain.TraktCheckInStatus
+import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.domain.TraktUserStats
 import com.theupnextapp.network.TraktService
 import com.theupnextapp.network.TvMazeService
@@ -700,6 +702,8 @@ constructor(
                 val activeIds = lists.map { it.traktId }
                 if (activeIds.isNotEmpty()) {
                     traktDao.deleteMissingCustomLists(activeIds)
+                } else {
+                    traktDao.clearCustomLists()
                 }
                 Result.success(Unit)
             } catch (e: Exception) {
@@ -753,10 +757,153 @@ constructor(
                 val activeIds = items.map { it.traktID }
                 if (activeIds.isNotEmpty()) {
                     traktDao.deleteMissingCustomListItems(listTraktId, activeIds)
+                } else {
+                    traktDao.clearCustomListItems(listTraktId)
                 }
                 Result.success(Unit)
             } catch (e: Exception) {
                 logTraktException("Error refreshing custom list items for list $listTraktId", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun createCustomList(
+        token: String,
+        name: String,
+        description: String? = null,
+        privacy: String = "private",
+    ): Result<TraktUserList> {
+        val trimmedName = name.trim()
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        if (trimmedName.isEmpty()) return Result.failure(IllegalArgumentException("List name cannot be empty"))
+
+        return withContext(Dispatchers.IO) {
+            try {
+                val bearerToken = formatBearerToken(token)
+                val request =
+                    NetworkTraktCreateCustomListRequest(
+                        name = trimmedName,
+                        description = description?.trim().orEmpty(),
+                        privacy = privacy,
+                    )
+                val response =
+                    traktService.createCustomListAsync(
+                        token = bearerToken,
+                        userSlug = "me",
+                        createCustomListRequest = request,
+                    ).await()
+
+                val traktId =
+                    response.ids?.trakt
+                        ?: return@withContext Result.failure(Exception("Trakt did not return an ID for the new list."))
+
+                val dbList =
+                    DatabaseCustomList(
+                        traktId = traktId,
+                        slug = response.ids.slug,
+                        name = response.name ?: trimmedName,
+                        description = response.description,
+                        itemCount = response.item_count ?: 0,
+                        updatedAt = response.updated_at,
+                        likes = response.likes ?: 0,
+                    )
+                traktDao.insertCustomList(dbList)
+                Result.success(dbList.asDomainModel())
+            } catch (e: HttpException) {
+                val errorBody = e.response()?.errorBody()?.stringSuspending()
+                val userMessage = parseTraktApiError(errorBody, "Failed to create custom list.", moshi)
+                logTraktException("HTTP error creating custom list: $userMessage", e)
+                Result.failure(Exception(userMessage, e))
+            } catch (e: Exception) {
+                logTraktException("Error creating custom list", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun addShowToCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+    ): Result<Unit> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            try {
+                val bearerToken = formatBearerToken(token)
+                val request =
+                    NetworkTraktAddShowToListRequest(
+                        shows =
+                            listOf(
+                                NetworkTraktAddShowToListRequestShow(
+                                    ids = NetworkTraktAddShowToListRequestShowIds(trakt = showTraktId),
+                                ),
+                            ),
+                    )
+                val response =
+                    traktService.addShowToCustomListAsync(
+                        token = bearerToken,
+                        userSlug = "me",
+                        traktId = listTraktId.toString(),
+                        networkTraktAddShowToListRequest = request,
+                    ).await()
+                if (response.added.shows >= 1 || response.existing.shows >= 1) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(Exception("Failed to add show to custom list."))
+                }
+            } catch (e: HttpException) {
+                val errorBody = e.response()?.errorBody()?.stringSuspending()
+                val userMessage = parseTraktApiError(errorBody, "Failed to add show to custom list.", moshi)
+                logTraktException("HTTP error adding show $showTraktId to list $listTraktId: $userMessage", e)
+                Result.failure(Exception(userMessage, e))
+            } catch (e: Exception) {
+                logTraktException("Error adding show $showTraktId to custom list $listTraktId", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun removeShowFromCustomList(
+        token: String,
+        listTraktId: Int,
+        showTraktId: Int,
+    ): Result<Unit> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            try {
+                val bearerToken = formatBearerToken(token)
+                val request =
+                    NetworkTraktRemoveShowFromListRequest(
+                        shows =
+                            listOf(
+                                NetworkTraktRemoveShowFromListRequestShow(
+                                    ids = NetworkTraktRemoveShowFromListRequestShowIds(trakt = showTraktId),
+                                ),
+                            ),
+                    )
+                val response =
+                    traktService.removeShowFromCustomListAsync(
+                        token = bearerToken,
+                        userSlug = "me",
+                        traktId = listTraktId.toString(),
+                        networkTraktRemoveShowFromListRequest = request,
+                    ).await()
+                if (
+                    response.deleted.shows >= 1 ||
+                    response.not_found.shows?.any { it.ids.trakt == showTraktId } == true
+                ) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(Exception("Failed to remove show from custom list."))
+                }
+            } catch (e: HttpException) {
+                val errorBody = e.response()?.errorBody()?.stringSuspending()
+                val userMessage = parseTraktApiError(errorBody, "Failed to remove show from custom list.", moshi)
+                logTraktException("HTTP error removing show $showTraktId from list $listTraktId: $userMessage", e)
+                Result.failure(Exception(userMessage, e))
+            } catch (e: Exception) {
+                logTraktException("Error removing show $showTraktId from custom list $listTraktId", e)
                 Result.failure(e)
             }
         }
