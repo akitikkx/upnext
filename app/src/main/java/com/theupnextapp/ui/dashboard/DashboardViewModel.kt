@@ -40,6 +40,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 
+data class MarkedEpisodeUndoEvent(
+    val showTraktId: Int,
+    val showTitle: String?,
+    val season: Int,
+    val number: Int,
+    val removedUpNextItem: NetworkTraktPlaybackResponse? = null,
+    val originalUpNextIndex: Int = -1,
+    val eventId: Long = System.nanoTime(),
+)
+
 @HiltViewModel
 class DashboardViewModel
 @Inject
@@ -75,6 +85,12 @@ constructor(
 
     private val _upNextShows = MutableStateFlow<List<NetworkTraktPlaybackResponse>?>(null)
     val upNextShows: StateFlow<List<NetworkTraktPlaybackResponse>?> = _upNextShows.asStateFlow()
+
+    private val _markedEpisodeKeys = MutableStateFlow<Set<String>>(emptySet())
+    val markedEpisodeKeys: StateFlow<Set<String>> = _markedEpisodeKeys.asStateFlow()
+
+    private val _undoEpisodeEvent = MutableStateFlow<MarkedEpisodeUndoEvent?>(null)
+    val undoEpisodeEvent: StateFlow<MarkedEpisodeUndoEvent?> = _undoEpisodeEvent.asStateFlow()
 
     private val _upNextImages = MutableStateFlow<Map<String, ExtractedTraktInfo>>(emptyMap())
     val upNextImages: StateFlow<Map<String, ExtractedTraktInfo>> = _upNextImages.asStateFlow()
@@ -538,6 +554,7 @@ constructor(
         showTraktId: Int?,
         season: Int,
         number: Int,
+        showTitle: String? = null,
     ) {
         val validTraktId = showTraktId ?: return
 
@@ -548,12 +565,30 @@ constructor(
             param("episode", number.toLong())
         }
 
-        // Optimistically update Up Next if present
-        _upNextShows.value = _upNextShows.value?.filterNot {
-            it.show?.ids?.trakt == validTraktId &&
-                it.episode?.season == season &&
-                it.episode?.number == number
+        val episodeKey = "$validTraktId-$season-$number"
+        val currentUpNext = _upNextShows.value
+        val originalIndex =
+            currentUpNext?.indexOfFirst {
+                it.show?.ids?.trakt == validTraktId &&
+                    it.episode?.season == season &&
+                    it.episode?.number == number
+            } ?: -1
+        val removedItem = if (originalIndex >= 0) currentUpNext?.getOrNull(originalIndex) else null
+
+        // Optimistically remove from Up Next if present
+        if (originalIndex >= 0 && currentUpNext != null) {
+            _upNextShows.value = currentUpNext.filterIndexed { index, _ -> index != originalIndex }
         }
+        _markedEpisodeKeys.update { it + episodeKey }
+        _undoEpisodeEvent.value =
+            MarkedEpisodeUndoEvent(
+                showTraktId = validTraktId,
+                showTitle = showTitle ?: removedItem?.show?.title,
+                season = season,
+                number = number,
+                removedUpNextItem = removedItem,
+                originalUpNextIndex = originalIndex,
+            )
 
         viewModelScope.launch {
             traktRepository.invalidateShowProgress(validTraktId)
@@ -565,6 +600,50 @@ constructor(
                 episodeNumber = number,
             )
             triggerSyncIfAuthenticated()
+        }
+    }
+
+    fun onUndoMarkEpisodeWatched(event: MarkedEpisodeUndoEvent) {
+        onUndoEventConsumed(event.eventId)
+        val episodeKey = "${event.showTraktId}-${event.season}-${event.number}"
+        _markedEpisodeKeys.update { it - episodeKey }
+
+        event.removedUpNextItem?.let { restoredItem ->
+            _upNextShows.update { currentList ->
+                val mutableList = currentList.orEmpty().toMutableList()
+                val alreadyPresent =
+                    mutableList.any {
+                        it.show?.ids?.trakt == event.showTraktId &&
+                            it.episode?.season == event.season &&
+                            it.episode?.number == event.number
+                    }
+                if (!alreadyPresent) {
+                    val insertIndex =
+                        if (event.originalUpNextIndex >= 0) {
+                            event.originalUpNextIndex.coerceAtMost(mutableList.size)
+                        } else {
+                            0
+                        }
+                    mutableList.add(insertIndex, restoredItem)
+                }
+                mutableList
+            }
+        }
+
+        viewModelScope.launch {
+            traktRepository.invalidateShowProgress(event.showTraktId)
+            watchProgressRepository.markEpisodeUnwatched(
+                showTraktId = event.showTraktId,
+                seasonNumber = event.season,
+                episodeNumber = event.number,
+            )
+            triggerSyncIfAuthenticated()
+        }
+    }
+
+    fun onUndoEventConsumed(eventId: Long) {
+        _undoEpisodeEvent.update { current ->
+            if (current?.eventId == eventId) null else current
         }
     }
 

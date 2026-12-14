@@ -50,6 +50,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -57,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -111,6 +116,9 @@ fun DashboardScreen(
     val upNextShows by viewModel.upNextShows.collectAsStateWithLifecycle()
     val upNextImages by viewModel.upNextImages.collectAsStateWithLifecycle()
     val isLoadingUpNext by viewModel.isLoadingUpNext.collectAsStateWithLifecycle()
+    val markedEpisodeKeys by viewModel.markedEpisodeKeys.collectAsStateWithLifecycle()
+    val undoEpisodeEvent by viewModel.undoEpisodeEvent.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val airingSoonShows by viewModel.airingSoonShows.collectAsStateWithLifecycle()
     val airingSoonImages by viewModel.airingSoonImages.collectAsStateWithLifecycle()
@@ -137,6 +145,32 @@ fun DashboardScreen(
     LaunchedEffect(traktAccessToken) {
         traktAccessToken?.access_token?.let {
             viewModel.fetchDashboardData(it)
+        }
+    }
+
+    val unknownTitle = stringResource(id = R.string.title_unknown)
+    val undoActionLabel = stringResource(id = R.string.action_undo)
+    val undoSnackbarMessage =
+        undoEpisodeEvent?.let { event ->
+            val episodeCode = String.format(Locale.US, "S%02dE%02d", event.season, event.number)
+            val displayTitle = event.showTitle ?: unknownTitle
+            stringResource(id = R.string.dashboard_marked_episode_watched, displayTitle, episodeCode)
+        }
+
+    LaunchedEffect(undoEpisodeEvent) {
+        val event = undoEpisodeEvent ?: return@LaunchedEffect
+        val message = undoSnackbarMessage ?: return@LaunchedEffect
+        val result =
+            snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = undoActionLabel,
+                withDismissAction = true,
+                duration = SnackbarDuration.Short,
+            )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.onUndoMarkEpisodeWatched(event)
+        } else {
+            viewModel.onUndoEventConsumed(event.eventId)
         }
     }
 
@@ -467,6 +501,7 @@ fun DashboardScreen(
                                             showTraktId = traktId,
                                             season = season ?: 0,
                                             number = number ?: 0,
+                                            showTitle = item.show?.title,
                                         )
                                     },
                                 )
@@ -557,10 +592,12 @@ fun DashboardScreen(
                                         .padding(horizontal = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
+                                val isEpisodeMarkedWatched = markedEpisodeKeys.contains(uniqueKey)
                                 UpNextEpisodeCard(
                                     showTitle = showResponse.show?.title ?: "Unknown",
                                     episodeInfo = episodeInfoText,
                                     airDateRibbon = airDateTxt,
+                                    isWatched = isEpisodeMarkedWatched,
                                     imageUrl = imageUrl,
                                     modifier =
                                         Modifier
@@ -592,15 +629,25 @@ fun DashboardScreen(
                                     },
                                     onMarkAsWatchedClick = {
                                         if (traktAccessToken != null) {
-                                            viewModel.onMarkEpisodeWatched(
-                                                showTvMazeId = tvmazeId,
-                                                imdbId = imdbId,
-                                                showTraktId = traktId,
-                                                season = season ?: 0,
-                                                number = number ?: 0,
-                                            )
-                                        } else {
-                                            // User needs to be connected to Trakt to mark as watched.
+                                            if (isEpisodeMarkedWatched && traktId != null) {
+                                                viewModel.onUndoMarkEpisodeWatched(
+                                                    MarkedEpisodeUndoEvent(
+                                                        showTraktId = traktId,
+                                                        showTitle = showResponse.show?.title,
+                                                        season = season ?: 0,
+                                                        number = number ?: 0,
+                                                    ),
+                                                )
+                                            } else {
+                                                viewModel.onMarkEpisodeWatched(
+                                                    showTvMazeId = tvmazeId,
+                                                    imdbId = imdbId,
+                                                    showTraktId = traktId,
+                                                    season = season ?: 0,
+                                                    number = number ?: 0,
+                                                    showTitle = showResponse.show?.title,
+                                                )
+                                            }
                                         }
                                     },
                                 )
@@ -926,6 +973,15 @@ fun DashboardScreen(
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = contentPadding.calculateBottomPadding() + 8.dp)
+                    .testTag("dashboard_snackbar_host"),
+        )
     }
 
     ReportDrawnWhen {

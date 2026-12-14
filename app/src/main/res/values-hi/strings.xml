@@ -158,5 +158,7 @@
     <string name="spoiler_tap_to_reveal">स्पॉइलर छुपाया गया · देखने के लिए टैप करें</string>
     <string name="spoiler_detail_tap_to_reveal">एपिसोड की तस्वीर और विवरण देखने के लिए टैप करें</string>
     <string name="dashboard_dismiss_connect_trakt">Trakt कार्ड बंद करें</string>
+    <string name="dashboard_marked_episode_watched">%1$s (%2$s) देखा गया के रूप में चिह्नित</string>
+    <string name="action_undo">पूर्ववत करें</string>
 
 </resources>

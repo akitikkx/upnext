@@ -63,6 +63,8 @@ class DashboardScreenTest {
     private val tokenFlow = MutableStateFlow<TraktAccessToken?>(null)
     private val isTraktBannerDismissedFlow = MutableStateFlow(false)
     private val upNextShowsFlow = MutableStateFlow<List<NetworkTraktPlaybackResponse>?>(null)
+    private val markedEpisodeKeysFlow = MutableStateFlow<Set<String>>(emptySet())
+    private val undoEpisodeEventFlow = MutableStateFlow<MarkedEpisodeUndoEvent?>(null)
     private val upNextImagesFlow = MutableStateFlow<Map<String, ExtractedTraktInfo>>(emptyMap())
     private val isLoadingUpNextFlow = MutableStateFlow(false)
     private val airingSoonShowsFlow = MutableStateFlow<NetworkTraktMyScheduleResponse?>(null)
@@ -90,6 +92,8 @@ class DashboardScreenTest {
         `when`(viewModel.traktAccessToken).thenReturn(tokenFlow)
         `when`(viewModel.isTraktBannerDismissed).thenReturn(isTraktBannerDismissedFlow)
         `when`(viewModel.upNextShows).thenReturn(upNextShowsFlow)
+        `when`(viewModel.markedEpisodeKeys).thenReturn(markedEpisodeKeysFlow)
+        `when`(viewModel.undoEpisodeEvent).thenReturn(undoEpisodeEventFlow)
         `when`(viewModel.upNextImages).thenReturn(upNextImagesFlow)
         `when`(viewModel.isLoadingUpNext).thenReturn(isLoadingUpNextFlow)
         `when`(viewModel.airingSoonShows).thenReturn(airingSoonShowsFlow)
@@ -271,6 +275,7 @@ class DashboardScreenTest {
             showTraktId = 200,
             season = 1,
             number = 2,
+            showTitle = "Silo",
         )
     }
 
@@ -423,5 +428,40 @@ class DashboardScreenTest {
 
         composeTestRule.onNodeWithText("Tonight on TV").assertIsDisplayed()
         composeTestRule.onNodeWithTag("guest_connect_trakt_card").assertDoesNotExist()
+    }
+
+    @Test
+    fun dashboardScreen_whenUndoEventEmitted_showsSnackbarAndTriggersUndoOnClick() {
+        tokenFlow.value =
+            TraktAccessToken(
+                access_token = "valid_token",
+                created_at = 123456L,
+                expires_in = 3600L,
+                refresh_token = "refresh",
+                scope = "public",
+                token_type = "bearer",
+            )
+        val undoEvent =
+            MarkedEpisodeUndoEvent(
+                showTraktId = 100,
+                showTitle = "Severance",
+                season = 2,
+                number = 1,
+                eventId = 42L,
+            )
+
+        composeTestRule.setContent {
+            DashboardScreen(
+                onNavigate = {},
+                viewModel = viewModel,
+            )
+        }
+
+        undoEpisodeEventFlow.value = undoEvent
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Marked Severance (S02E01) watched").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Undo").assertIsDisplayed().performClick()
+        verify(viewModel).onUndoMarkEpisodeWatched(undoEvent)
     }
 }

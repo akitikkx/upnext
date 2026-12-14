@@ -158,5 +158,7 @@
     <string name="spoiler_tap_to_reveal">Spoiler masqué · Toucher pour révéler</string>
     <string name="spoiler_detail_tap_to_reveal">Toucher pour révéler l\'image et le résumé de l\'épisode</string>
     <string name="dashboard_dismiss_connect_trakt">Fermer la carte Trakt</string>
+    <string name="dashboard_marked_episode_watched">%1$s (%2$s) marqué comme vu</string>
+    <string name="action_undo">Annuler</string>
 
 </resources>
