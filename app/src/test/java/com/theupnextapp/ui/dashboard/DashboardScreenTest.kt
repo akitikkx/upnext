@@ -61,6 +61,7 @@ class DashboardScreenTest {
     private lateinit var viewModel: DashboardViewModel
 
     private val tokenFlow = MutableStateFlow<TraktAccessToken?>(null)
+    private val isTraktBannerDismissedFlow = MutableStateFlow(false)
     private val upNextShowsFlow = MutableStateFlow<List<NetworkTraktPlaybackResponse>?>(null)
     private val upNextImagesFlow = MutableStateFlow<Map<String, ExtractedTraktInfo>>(emptyMap())
     private val isLoadingUpNextFlow = MutableStateFlow(false)
@@ -87,6 +88,7 @@ class DashboardScreenTest {
         viewModel = mock(DashboardViewModel::class.java)
 
         `when`(viewModel.traktAccessToken).thenReturn(tokenFlow)
+        `when`(viewModel.isTraktBannerDismissed).thenReturn(isTraktBannerDismissedFlow)
         `when`(viewModel.upNextShows).thenReturn(upNextShowsFlow)
         `when`(viewModel.upNextImages).thenReturn(upNextImagesFlow)
         `when`(viewModel.isLoadingUpNext).thenReturn(isLoadingUpNextFlow)
@@ -388,5 +390,38 @@ class DashboardScreenTest {
 
         composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("recommended_empty_state"))
         composeTestRule.onNodeWithTag("recommended_empty_state").assertIsDisplayed()
+    }
+
+    @Test
+    fun dashboardScreen_guestMode_dismissConnectTraktBannerCallsViewModel() {
+        tokenFlow.value = null
+        isTraktBannerDismissedFlow.value = false
+
+        composeTestRule.setContent {
+            DashboardScreen(
+                onNavigate = {},
+                viewModel = viewModel,
+            )
+        }
+
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("dismiss_trakt_banner_button"))
+        composeTestRule.onNodeWithTag("dismiss_trakt_banner_button").assertIsDisplayed().performClick()
+        verify(viewModel).onDismissTraktBanner()
+    }
+
+    @Test
+    fun dashboardScreen_guestMode_whenBannerDismissed_hidesConnectTraktCard() {
+        tokenFlow.value = null
+        isTraktBannerDismissedFlow.value = true
+
+        composeTestRule.setContent {
+            DashboardScreen(
+                onNavigate = {},
+                viewModel = viewModel,
+            )
+        }
+
+        composeTestRule.onNodeWithText("Tonight on TV").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("guest_connect_trakt_card").assertDoesNotExist()
     }
 }

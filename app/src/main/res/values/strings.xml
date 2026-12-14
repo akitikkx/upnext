@@ -395,4 +395,11 @@
     <string name="watch_history_shows_subtitle_paginated">Showing %1$d shows (%2$d of %3$d episodes loaded)</string>
     <string name="watch_history_shows_subtitle_all">Showing %1$d shows (all %2$d episodes)</string>
     <string name="watch_history_shows_subtitle_loaded">Showing %1$d shows (%2$d episodes loaded)</string>
+    <string name="settings_episode_notifications_requires_trakt">Connect a Trakt account to receive episode airing alerts</string>
+    <string name="settings_hide_spoilers">Hide Spoilers</string>
+    <string name="settings_hide_spoilers_desc">Blur episode stills and hide summaries for unwatched episodes until you tap to reveal</string>
+    <string name="spoiler_hidden_title">Spoiler hidden</string>
+    <string name="spoiler_tap_to_reveal">Spoiler hidden · Tap to reveal</string>
+    <string name="spoiler_detail_tap_to_reveal">Tap to reveal episode image and overview</string>
+    <string name="dashboard_dismiss_connect_trakt">Dismiss Connect Trakt card</string>
 </resources>

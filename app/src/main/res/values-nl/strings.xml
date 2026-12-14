@@ -151,5 +151,12 @@
     <string name="nav_title_account">Account</string>
     <string name="search_clear_query_description">Zoekopdracht wissen</string>
     <string name="trakt_custom_list_default_description">Series in deze aangepaste Trakt-lijst.</string>
+    <string name="settings_episode_notifications_requires_trakt">Koppel een Trakt-account om meldingen voor nieuwe afleveringen te ontvangen</string>
+    <string name="settings_hide_spoilers">Spoilers verbergen</string>
+    <string name="settings_hide_spoilers_desc">Vervaag afbeeldingen en verberg samenvattingen van onbekeken afleveringen tot je tikt</string>
+    <string name="spoiler_hidden_title">Spoiler verborgen</string>
+    <string name="spoiler_tap_to_reveal">Spoiler verborgen · Tik om te tonen</string>
+    <string name="spoiler_detail_tap_to_reveal">Tik om de afbeelding en samenvatting te tonen</string>
+    <string name="dashboard_dismiss_connect_trakt">Trakt-kaart sluiten</string>
 
 </resources>

@@ -21,6 +21,7 @@ import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktPlaybackResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktRecommendationsResponse
 import com.theupnextapp.repository.DashboardRepository
+import com.theupnextapp.repository.SettingsRepository
 import com.theupnextapp.repository.TraktRepository
 import com.theupnextapp.repository.WatchProgressRepository
 import com.theupnextapp.work.SyncWatchProgressWorker
@@ -46,9 +47,24 @@ constructor(
     private val traktRepository: TraktRepository,
     private val dashboardRepository: DashboardRepository,
     private val watchProgressRepository: WatchProgressRepository,
+    private val settingsRepository: SettingsRepository,
     private val localWorkManager: WorkManager,
     private val firebaseAnalytics: FirebaseAnalytics,
 ) : ViewModel() {
+    val isTraktBannerDismissed: StateFlow<Boolean> =
+        settingsRepository.isTraktBannerDismissed
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = false,
+            )
+
+    fun onDismissTraktBanner() {
+        viewModelScope.launch {
+            settingsRepository.setTraktBannerDismissed(true)
+        }
+    }
+
     val traktAccessToken: StateFlow<TraktAccessToken?> =
         traktRepository.traktAccessToken
             .stateIn(

@@ -34,6 +34,7 @@ import com.theupnextapp.network.models.trakt.NetworkTraktWatchedShowIds
 import com.theupnextapp.network.models.trakt.NetworkTraktWatchedShowInfo
 import com.theupnextapp.network.models.trakt.TraktHistoryPage
 import com.theupnextapp.repository.DashboardRepository
+import com.theupnextapp.repository.SettingsRepository
 import com.theupnextapp.repository.TraktRepository
 import com.theupnextapp.repository.WatchProgressRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,6 +71,7 @@ class DashboardViewModelTest {
     private lateinit var traktRepository: TraktRepository
     private lateinit var dashboardRepository: DashboardRepository
     private lateinit var watchProgressRepository: WatchProgressRepository
+    private lateinit var settingsRepository: SettingsRepository
     private lateinit var localWorkManager: WorkManager
     private lateinit var firebaseAnalytics: FirebaseAnalytics
 
@@ -80,8 +82,11 @@ class DashboardViewModelTest {
         traktRepository = mock(TraktRepository::class.java)
         dashboardRepository = mock(DashboardRepository::class.java)
         watchProgressRepository = mock(WatchProgressRepository::class.java)
+        settingsRepository = mock(SettingsRepository::class.java)
         localWorkManager = mock(WorkManager::class.java)
         firebaseAnalytics = mock(FirebaseAnalytics::class.java)
+
+        `when`(settingsRepository.isTraktBannerDismissed).thenReturn(MutableStateFlow(false))
 
         `when`(traktRepository.traktAccessToken).thenReturn(MutableStateFlow(null))
         `when`(traktRepository.traktMostAnticipatedShows).thenReturn(flowOf(emptyList()))
@@ -112,6 +117,7 @@ class DashboardViewModelTest {
                 traktRepository = traktRepository,
                 dashboardRepository = dashboardRepository,
                 watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                 localWorkManager = localWorkManager,
                 firebaseAnalytics = firebaseAnalytics,
             )
@@ -134,6 +140,7 @@ class DashboardViewModelTest {
                     traktRepository = traktRepository,
                     dashboardRepository = dashboardRepository,
                     watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                     localWorkManager = localWorkManager,
                     firebaseAnalytics = firebaseAnalytics,
                 )
@@ -174,6 +181,7 @@ class DashboardViewModelTest {
                     traktRepository = traktRepository,
                     dashboardRepository = dashboardRepository,
                     watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                     localWorkManager = localWorkManager,
                     firebaseAnalytics = firebaseAnalytics,
                 )
@@ -226,6 +234,7 @@ class DashboardViewModelTest {
                     traktRepository = traktRepository,
                     dashboardRepository = dashboardRepository,
                     watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                     localWorkManager = localWorkManager,
                     firebaseAnalytics = firebaseAnalytics,
                 )
@@ -268,6 +277,7 @@ class DashboardViewModelTest {
                 traktRepository = traktRepository,
                 dashboardRepository = dashboardRepository,
                 watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                 localWorkManager = localWorkManager,
                 firebaseAnalytics = firebaseAnalytics,
             )
@@ -347,6 +357,7 @@ class DashboardViewModelTest {
                     traktRepository = traktRepository,
                     dashboardRepository = dashboardRepository,
                     watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                     localWorkManager = localWorkManager,
                     firebaseAnalytics = firebaseAnalytics,
                 )
@@ -399,6 +410,7 @@ class DashboardViewModelTest {
                     traktRepository = traktRepository,
                     dashboardRepository = dashboardRepository,
                     watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                     localWorkManager = localWorkManager,
                     firebaseAnalytics = firebaseAnalytics,
                 )
@@ -451,6 +463,7 @@ class DashboardViewModelTest {
                 traktRepository = traktRepository,
                 dashboardRepository = dashboardRepository,
                 watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                 localWorkManager = localWorkManager,
                 firebaseAnalytics = firebaseAnalytics,
             )
@@ -502,6 +515,7 @@ class DashboardViewModelTest {
                 traktRepository = traktRepository,
                 dashboardRepository = dashboardRepository,
                 watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                 localWorkManager = localWorkManager,
                 firebaseAnalytics = firebaseAnalytics,
             )
@@ -569,6 +583,7 @@ class DashboardViewModelTest {
                 traktRepository = traktRepository,
                 dashboardRepository = dashboardRepository,
                 watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                 localWorkManager = localWorkManager,
                 firebaseAnalytics = firebaseAnalytics,
             )
@@ -620,6 +635,7 @@ class DashboardViewModelTest {
                 traktRepository = traktRepository,
                 dashboardRepository = dashboardRepository,
                 watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                 localWorkManager = localWorkManager,
                 firebaseAnalytics = firebaseAnalytics,
             )
@@ -663,6 +679,7 @@ class DashboardViewModelTest {
                 traktRepository = traktRepository,
                 dashboardRepository = dashboardRepository,
                 watchProgressRepository = watchProgressRepository,
+                settingsRepository = settingsRepository,
                 localWorkManager = localWorkManager,
                 firebaseAnalytics = firebaseAnalytics,
             )

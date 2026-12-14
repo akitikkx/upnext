@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,12 +57,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,8 +90,10 @@ import coil.request.ImageRequest
 import com.theupnextapp.R
 import com.theupnextapp.core.designsystem.ui.components.CastMember
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceScale
+import com.theupnextapp.core.designsystem.ui.theme.LocalHideSpoilers
 import com.theupnextapp.domain.EpisodeDetail
 import com.theupnextapp.domain.EpisodeDetailArg
+import com.theupnextapp.domain.EpisodePeople
 import com.theupnextapp.domain.TraktCast
 import com.theupnextapp.domain.TraktCrew
 import com.theupnextapp.navigation.Destinations
@@ -159,10 +165,21 @@ fun EpisodeDetailScreen(
                     episodeNumber = episodeDetailArg?.episodeNumber,
                     source = episodeDetailArg?.source,
                 )
+            val hideSpoilers = LocalHideSpoilers.current
+            var isSpoilerRevealed by remember(
+                episodeDetailArg?.seasonNumber,
+                episodeDetailArg?.episodeNumber,
+                uiState.isWatched,
+            ) {
+                mutableStateOf(false)
+            }
+            val shouldMaskSpoiler = hideSpoilers && !uiState.isWatched && !isSpoilerRevealed
+
             EpisodeBackdrop(
                 backdropUrl = backdropUrl,
                 episodeKey = episodeKey,
                 scrollOffset = scrollState.value,
+                isSpoilerHidden = shouldMaskSpoiler,
             )
 
             Box(
@@ -200,6 +217,8 @@ fun EpisodeDetailScreen(
                                 isCheckInSuccessful = uiState.isCheckInSuccessful,
                                 isAuthorizedOnTrakt = uiState.isAuthorizedOnTrakt,
                                 isWatched = uiState.isWatched,
+                                isSpoilerHidden = shouldMaskSpoiler,
+                                onRevealSpoiler = { isSpoilerRevealed = true },
                                 canNavigatePrevious = uiState.canNavigatePrevious,
                                 canNavigateNext = uiState.canNavigateNext,
                                 onPreviousEpisodeClick = {
@@ -215,71 +234,12 @@ fun EpisodeDetailScreen(
                                 modifier = Modifier.renderInSharedTransitionOverlayIfAvailable(zIndexInOverlay = 0.5f),
                             )
 
-                            if (uiState.isPeopleLoading) {
-                                PersonPlaceholderRow(title = stringResource(id = R.string.show_detail_cast_list))
-                                Spacer(modifier = Modifier.height(16.dp))
-                                PersonPlaceholderRow(title = stringResource(id = R.string.episode_detail_guest_stars))
-                                Spacer(modifier = Modifier.height(16.dp))
-                                PersonPlaceholderRow(title = stringResource(id = R.string.episode_detail_crew))
-                            } else {
-                                uiState.episodePeople?.cast?.let { cast ->
-                                    if (cast.isNotEmpty()) {
-                                        val castSource = "episode_cast_$episodeScope"
-                                        CastRow(cast = cast, source = castSource) {
-                                            val traktId = it.traktId?.toString()
-                                            val name = it.name
-                                            if (traktId != null && !name.isNullOrEmpty()) {
-                                                onNavigate(
-                                                    Destinations.PersonDetail(
-                                                        personId = traktId,
-                                                        personName = name,
-                                                        personImageUrl = it.originalImageUrl,
-                                                        source = castSource,
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                uiState.episodePeople?.guestStars?.let { guestStars ->
-                                    if (guestStars.isNotEmpty()) {
-                                        val guestSource = "episode_guest_$episodeScope"
-                                        GuestStarsRow(guestStars = guestStars, source = guestSource) {
-                                            val traktId = it.traktId?.toString()
-                                            val name = it.name
-                                            if (traktId != null && !name.isNullOrEmpty()) {
-                                                onNavigate(
-                                                    Destinations.PersonDetail(
-                                                        personId = traktId,
-                                                        personName = name,
-                                                        personImageUrl = it.originalImageUrl,
-                                                        source = guestSource,
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                uiState.episodePeople?.crew?.let { crew ->
-                                    if (crew.isNotEmpty()) {
-                                        val crewSource = "episode_crew_$episodeScope"
-                                        CrewRow(crew = crew, source = crewSource) {
-                                            val traktId = it.traktId?.toString()
-                                            val name = it.name
-                                            if (traktId != null && !name.isNullOrEmpty()) {
-                                                onNavigate(
-                                                    Destinations.PersonDetail(
-                                                        personId = traktId,
-                                                        personName = name,
-                                                        personImageUrl = it.originalImageUrl,
-                                                        source = crewSource,
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            EpisodePeopleSection(
+                                isPeopleLoading = uiState.isPeopleLoading,
+                                episodePeople = uiState.episodePeople,
+                                episodeScope = episodeScope,
+                                onNavigate = onNavigate,
+                            )
 
                             Spacer(modifier = Modifier.height(32.dp))
                         }
@@ -305,6 +265,61 @@ fun EpisodeDetailScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun EpisodePeopleSection(
+    isPeopleLoading: Boolean,
+    episodePeople: EpisodePeople?,
+    episodeScope: String,
+    onNavigate: (Destinations) -> Unit,
+) {
+    if (isPeopleLoading) {
+        PersonPlaceholderRow(title = stringResource(id = R.string.show_detail_cast_list))
+        Spacer(modifier = Modifier.height(16.dp))
+        PersonPlaceholderRow(title = stringResource(id = R.string.episode_detail_guest_stars))
+        Spacer(modifier = Modifier.height(16.dp))
+        PersonPlaceholderRow(title = stringResource(id = R.string.episode_detail_crew))
+        return
+    }
+
+    episodePeople?.cast?.takeIf { it.isNotEmpty() }?.let { cast ->
+        val castSource = "episode_cast_$episodeScope"
+        CastRow(cast = cast, source = castSource) {
+            navigateToPersonDetail(it.traktId?.toString(), it.name, it.originalImageUrl, castSource, onNavigate)
+        }
+    }
+    episodePeople?.guestStars?.takeIf { it.isNotEmpty() }?.let { guestStars ->
+        val guestSource = "episode_guest_$episodeScope"
+        GuestStarsRow(guestStars = guestStars, source = guestSource) {
+            navigateToPersonDetail(it.traktId?.toString(), it.name, it.originalImageUrl, guestSource, onNavigate)
+        }
+    }
+    episodePeople?.crew?.takeIf { it.isNotEmpty() }?.let { crew ->
+        val crewSource = "episode_crew_$episodeScope"
+        CrewRow(crew = crew, source = crewSource) {
+            navigateToPersonDetail(it.traktId?.toString(), it.name, it.originalImageUrl, crewSource, onNavigate)
+        }
+    }
+}
+
+private fun navigateToPersonDetail(
+    personId: String?,
+    personName: String?,
+    personImageUrl: String?,
+    source: String,
+    onNavigate: (Destinations) -> Unit,
+) {
+    if (personId != null && !personName.isNullOrEmpty()) {
+        onNavigate(
+            Destinations.PersonDetail(
+                personId = personId,
+                personName = personName,
+                personImageUrl = personImageUrl,
+                source = source,
+            ),
+        )
     }
 }
 
@@ -489,6 +504,8 @@ fun EpisodeSummaryCard(
     isCheckInSuccessful: Boolean,
     isAuthorizedOnTrakt: Boolean,
     isWatched: Boolean = false,
+    isSpoilerHidden: Boolean = false,
+    onRevealSpoiler: () -> Unit = {},
     canNavigatePrevious: Boolean = false,
     canNavigateNext: Boolean = false,
     onPreviousEpisodeClick: () -> Unit = {},
@@ -662,6 +679,8 @@ fun EpisodeSummaryCard(
             EpisodeOverviewSection(
                 overview = episodeDetail?.overview,
                 isLoading = isLoading,
+                isSpoilerHidden = isSpoilerHidden,
+                onRevealSpoiler = onRevealSpoiler,
             )
         }
     }
@@ -801,7 +820,10 @@ fun EpisodeOverviewSection(
     overview: String?,
     isLoading: Boolean,
     modifier: Modifier = Modifier,
+    isSpoilerHidden: Boolean = false,
+    onRevealSpoiler: () -> Unit = {},
 ) {
+    val haptic = LocalHapticFeedback.current
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -846,6 +868,45 @@ fun EpisodeOverviewSection(
                             shape = MaterialTheme.shapes.small,
                         ),
             )
+        } else if (isSpoilerHidden && !overview.isNullOrEmpty()) {
+            Surface(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onRevealSpoiler()
+                },
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("episode_detail_spoiler_reveal"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.VisibilityOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = stringResource(id = R.string.spoiler_hidden_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(id = R.string.spoiler_detail_tap_to_reveal),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        )
+                    }
+                }
+            }
         } else {
             Text(
                 text = overview ?: stringResource(id = R.string.no_overview_available),

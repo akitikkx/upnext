@@ -49,11 +49,14 @@ private val LightColorTheme =
 
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
+val LocalHideSpoilers = staticCompositionLocalOf { false }
+
 @Composable
 fun UpnextTheme(
     themeState: Theme = Theme.SYSTEM,
     dynamicColor: Boolean = false,
     reducedMotion: Boolean = false,
+    hideSpoilers: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val darkTheme =
@@ -75,6 +78,7 @@ fun UpnextTheme(
 
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
+        LocalHideSpoilers provides hideSpoilers,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
