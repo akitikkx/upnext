@@ -100,6 +100,7 @@ class MainActivity : AppCompatActivity(), TabConnectionCallback {
             val settingsViewModel: SettingsViewModel = hiltViewModel()
             val themeState by settingsViewModel.themeStream.collectAsState()
             val reducedMotion by settingsViewModel.reducedMotionStream.collectAsState()
+            val hideSpoilers by settingsViewModel.hideSpoilersStream.collectAsState()
 
             val onboardingViewModel: OnboardingViewModel = hiltViewModel()
             val isOnboardingCompleted by onboardingViewModel.isOnboardingCompleted.collectAsState()
@@ -110,6 +111,7 @@ class MainActivity : AppCompatActivity(), TabConnectionCallback {
             UpnextTheme(
                 themeState = themeState,
                 reducedMotion = reducedMotion,
+                hideSpoilers = hideSpoilers,
             ) {
                 Box(
                     modifier =

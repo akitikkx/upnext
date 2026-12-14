@@ -30,10 +30,14 @@ interface SettingsRepository {
     val dataSaverStream: Flow<Boolean>
     val isOnboardingCompleted: Flow<Boolean>
     val reducedMotionStream: Flow<Boolean>
+    val hideSpoilersStream: Flow<Boolean>
+    val isTraktBannerDismissed: Flow<Boolean>
 
     suspend fun setNotificationsEnabled(enabled: Boolean)
     suspend fun setTheme(theme: Theme)
     suspend fun setDataSaverEnabled(enabled: Boolean)
     suspend fun setOnboardingCompleted(completed: Boolean)
     suspend fun setReducedMotionEnabled(enabled: Boolean)
+    suspend fun setHideSpoilersEnabled(enabled: Boolean)
+    suspend fun setTraktBannerDismissed(dismissed: Boolean)
 }

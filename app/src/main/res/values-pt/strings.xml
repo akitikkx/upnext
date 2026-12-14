@@ -151,5 +151,12 @@
     <string name="nav_title_account">Conta</string>
     <string name="search_clear_query_description">Limpar pesquisa</string>
     <string name="trakt_custom_list_default_description">Séries nesta lista personalizada do Trakt.</string>
+    <string name="settings_episode_notifications_requires_trakt">Conecte uma conta do Trakt para receber alertas de novos episódios</string>
+    <string name="settings_hide_spoilers">Ocultar spoilers</string>
+    <string name="settings_hide_spoilers_desc">Desfocar imagens e ocultar sinopses de episódios não assistidos até tocar para revelar</string>
+    <string name="spoiler_hidden_title">Spoiler oculto</string>
+    <string name="spoiler_tap_to_reveal">Spoiler oculto · Toque para revelar</string>
+    <string name="spoiler_detail_tap_to_reveal">Toque para revelar a imagem e a sinopse do episódio</string>
+    <string name="dashboard_dismiss_connect_trakt">Fechar cartão do Trakt</string>
 
 </resources>

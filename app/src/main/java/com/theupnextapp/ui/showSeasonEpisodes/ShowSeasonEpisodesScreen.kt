@@ -21,6 +21,7 @@
 
 package com.theupnextapp.ui.showSeasonEpisodes
 
+import android.os.Build
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,7 +39,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,6 +49,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -59,12 +64,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +93,7 @@ import com.theupnextapp.core.designsystem.ui.components.AnimatedWatchedToggleBut
 import com.theupnextapp.core.designsystem.ui.components.PosterImage
 import com.theupnextapp.core.designsystem.ui.components.ShimmerSeasonEpisodes
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.theme.LocalHideSpoilers
 import com.theupnextapp.domain.ShowSeasonEpisode
 import com.theupnextapp.domain.ShowSeasonEpisodesArg
 import com.theupnextapp.navigation.Destinations
@@ -365,6 +379,10 @@ fun ShowSeasonEpisodeCard(
     onEpisodeClick: (ShowSeasonEpisode) -> Unit = {},
     isAuthorizedOnTrakt: Boolean = false,
 ) {
+    val hideSpoilers = LocalHideSpoilers.current
+    var isSpoilerRevealed by remember(item.id, item.isWatched) { mutableStateOf(false) }
+    val shouldMaskSpoiler = hideSpoilers && !item.isWatched && !isSpoilerRevealed
+
     Card(
         shape = MaterialTheme.shapes.large,
         colors =
@@ -395,16 +413,10 @@ fun ShowSeasonEpisodeCard(
                         episodeNumber = item.number,
                         source = "season_episodes",
                     )
-                PosterImage(
+                EpisodeStillImage(
                     url = url,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(dimensionResource(id = R.dimen.show_season_episode_poster_height))
-                            .sharedBoundsIfAvailable(
-                                key = episodeKey,
-                                clipShape = MaterialTheme.shapes.large,
-                            ),
+                    episodeKey = episodeKey,
+                    isSpoilerHidden = shouldMaskSpoiler,
                 )
             }
 
@@ -458,18 +470,25 @@ fun ShowSeasonEpisodeCard(
 
                 item.summary?.let {
                     if (it.isNotEmpty()) {
-                        Text(
-                            text = Jsoup.parse(it).text(),
-                            modifier =
-                                Modifier
-                                    .padding(
-                                        start = 4.dp,
-                                        top = 4.dp,
-                                        bottom = 2.dp,
-                                    )
-                                    .fillMaxWidth(),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        if (shouldMaskSpoiler) {
+                            EpisodeSpoilerSummaryPrompt(
+                                episodeNumber = item.number,
+                                onReveal = { isSpoilerRevealed = true },
+                            )
+                        } else {
+                            Text(
+                                text = Jsoup.parse(it).text(),
+                                modifier =
+                                    Modifier
+                                        .padding(
+                                            start = 4.dp,
+                                            top = 4.dp,
+                                            bottom = 2.dp,
+                                        )
+                                        .fillMaxWidth(),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
 
@@ -504,6 +523,116 @@ fun ShowSeasonEpisodeCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeStillImage(
+    url: String,
+    episodeKey: String?,
+    isSpoilerHidden: Boolean,
+) {
+    val posterHeight = dimensionResource(id = R.dimen.show_season_episode_poster_height)
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(posterHeight)
+                .sharedBoundsIfAvailable(
+                    key = episodeKey,
+                    clipShape = MaterialTheme.shapes.large,
+                )
+                .clip(MaterialTheme.shapes.large),
+        contentAlignment = Alignment.Center,
+    ) {
+        val imageModifier =
+            if (isSpoilerHidden && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Modifier.fillMaxSize().blur(20.dp)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        PosterImage(
+            url = url,
+            modifier = imageModifier,
+        )
+        if (isSpoilerHidden) {
+            val scrimColor =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Color.Black.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.96f)
+                }
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(scrimColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier
+                            .background(
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                                shape = CircleShape,
+                            )
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.VisibilityOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(id = R.string.spoiler_hidden_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeSpoilerSummaryPrompt(
+    episodeNumber: Int?,
+    onReveal: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onReveal()
+        },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp)
+                .testTag("episode_spoiler_reveal_${episodeNumber ?: 0}"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Default.VisibilityOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(id = R.string.spoiler_tap_to_reveal),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

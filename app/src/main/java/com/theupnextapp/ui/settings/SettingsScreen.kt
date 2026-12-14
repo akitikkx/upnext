@@ -15,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val theme by viewModel.themeStream.collectAsState()
     val dataSaver by viewModel.dataSaverStream.collectAsState()
     val reducedMotion by viewModel.reducedMotionStream.collectAsState()
+    val hideSpoilers by viewModel.hideSpoilersStream.collectAsState()
     val notificationsEnabled by viewModel.areNotificationsEnabled.collectAsState()
     val traktToken by viewModel.traktAccessToken.collectAsState()
     val context = LocalContext.current
@@ -68,9 +70,58 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         }
     }
 
+    SettingsContent(
+        theme = theme,
+        dataSaver = dataSaver,
+        reducedMotion = reducedMotion,
+        hideSpoilers = hideSpoilers,
+        notificationsEnabled = notificationsEnabled,
+        isTraktConnected = traktToken != null,
+        onNotificationsToggled = { isChecked ->
+            if (isChecked) {
+                if (notificationsPermissionState != null && !notificationsPermissionState.status.isGranted) {
+                    notificationsPermissionState.launchPermissionRequest()
+                } else {
+                    viewModel.onNotificationsToggled(true)
+                }
+            } else {
+                viewModel.onNotificationsToggled(false)
+            }
+        },
+        onThemeSelected = viewModel::onThemeSelected,
+        onDataSaverToggled = viewModel::onDataSaverToggled,
+        onHideSpoilersToggled = viewModel::onHideSpoilersToggled,
+        onReducedMotionToggled = viewModel::onReducedMotionToggled,
+        onConnectTraktClick = {
+            val builder = CustomTabsIntent.Builder()
+            val customTabsIntent = builder.build()
+            customTabsIntent.launchUrl(context, Uri.parse(TraktConstants.TRAKT_AUTH_URL))
+        },
+        onDisconnectTraktConfirm = viewModel::onDisconnectTrakt,
+    )
+}
+
+@Suppress("LongMethod", "LongParameterList")
+@Composable
+internal fun SettingsContent(
+    theme: Theme,
+    dataSaver: Boolean,
+    reducedMotion: Boolean,
+    hideSpoilers: Boolean,
+    notificationsEnabled: Boolean,
+    isTraktConnected: Boolean,
+    onNotificationsToggled: (Boolean) -> Unit,
+    onThemeSelected: (Theme) -> Unit,
+    onDataSaverToggled: (Boolean) -> Unit,
+    onHideSpoilersToggled: (Boolean) -> Unit,
+    onReducedMotionToggled: (Boolean) -> Unit,
+    onConnectTraktClick: () -> Unit,
+    onDisconnectTraktConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
@@ -80,21 +131,22 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
 
         ListItem(
             headlineContent = { Text(stringResource(id = R.string.settings_episode_notifications)) },
-            supportingContent = { Text(stringResource(id = R.string.settings_episode_notifications_desc)) },
+            supportingContent = {
+                Text(
+                    text =
+                        if (isTraktConnected) {
+                            stringResource(id = R.string.settings_episode_notifications_desc)
+                        } else {
+                            stringResource(id = R.string.settings_episode_notifications_requires_trakt)
+                        },
+                )
+            },
             trailingContent = {
                 Switch(
-                    checked = notificationsEnabled,
-                    onCheckedChange = { isChecked ->
-                        if (isChecked) {
-                            if (notificationsPermissionState != null && !notificationsPermissionState.status.isGranted) {
-                                notificationsPermissionState.launchPermissionRequest()
-                            } else {
-                                viewModel.onNotificationsToggled(true)
-                            }
-                        } else {
-                            viewModel.onNotificationsToggled(false)
-                        }
-                    },
+                    checked = isTraktConnected && notificationsEnabled,
+                    onCheckedChange = onNotificationsToggled,
+                    enabled = isTraktConnected,
+                    modifier = Modifier.testTag("settings_notifications_switch"),
                 )
             },
         )
@@ -117,14 +169,18 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .clickable {
-                                    viewModel.onThemeSelected(themeOption)
+                                    onThemeSelected(themeOption)
                                     showThemeDialog = false
                                 }
                                 .padding(vertical = 12.dp),
                     ) {
                         Text(text = themeOption.name, modifier = Modifier.weight(1f))
                         if (theme == themeOption) {
-                            Icon(Icons.Default.Check, contentDescription = stringResource(id = R.string.settings_theme_selected), tint = MaterialTheme.colorScheme.primary)
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = stringResource(id = R.string.settings_theme_selected),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
                 }
@@ -135,19 +191,30 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             headlineContent = { Text(stringResource(id = R.string.settings_data_saver)) },
             supportingContent = { Text(stringResource(id = R.string.settings_data_saver_desc)) },
             trailingContent = {
-                Switch(checked = dataSaver, onCheckedChange = { viewModel.onDataSaverToggled(it) })
+                Switch(checked = dataSaver, onCheckedChange = onDataSaverToggled)
             },
         )
 
-        Divider(modifier = Modifier.padding(vertical = 8.dp))
+        ListItem(
+            headlineContent = { Text(stringResource(id = R.string.settings_hide_spoilers)) },
+            supportingContent = { Text(stringResource(id = R.string.settings_hide_spoilers_desc)) },
+            trailingContent = {
+                Switch(
+                    checked = hideSpoilers,
+                    onCheckedChange = onHideSpoilersToggled,
+                    modifier = Modifier.testTag("settings_hide_spoilers_switch"),
+                )
+            },
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
         // Account Section
         SettingsSectionHeader(title = stringResource(id = R.string.settings_account))
 
-        // Disconnect confirmation state
         var showDisconnectDialog by remember { mutableStateOf(false) }
 
-        if (traktToken != null) {
+        if (isTraktConnected) {
             ListItem(
                 headlineContent = { Text(stringResource(id = R.string.settings_trakt_connection)) },
                 supportingContent = { Text(stringResource(id = R.string.settings_connected)) },
@@ -164,7 +231,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 DisconnectTraktDialog(
                     onDismissed = { showDisconnectDialog = false },
                     onConfirmed = {
-                        viewModel.onDisconnectTrakt()
+                        onDisconnectTraktConfirm()
                         showDisconnectDialog = false
                     },
                 )
@@ -177,18 +244,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                     Text(
                         text = stringResource(id = R.string.settings_connect),
                         color = MaterialTheme.colorScheme.primary,
-                        modifier =
-                            Modifier.minimumInteractiveComponentSize().clickable {
-                                val builder = CustomTabsIntent.Builder()
-                                val customTabsIntent = builder.build()
-                                customTabsIntent.launchUrl(context, Uri.parse(TraktConstants.TRAKT_AUTH_URL))
-                            },
+                        modifier = Modifier.minimumInteractiveComponentSize().clickable { onConnectTraktClick() },
                     )
                 },
             )
         }
 
-        Divider(modifier = Modifier.padding(vertical = 8.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
         // Accessibility & Sensory Section
         SettingsSectionHeader(title = stringResource(id = R.string.settings_accessibility))
@@ -199,12 +261,12 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             trailingContent = {
                 Switch(
                     checked = reducedMotion,
-                    onCheckedChange = { viewModel.onReducedMotionToggled(it) },
+                    onCheckedChange = onReducedMotionToggled,
                 )
             },
         )
 
-        Divider(modifier = Modifier.padding(vertical = 8.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
         // About Section
         SettingsSectionHeader(title = stringResource(id = R.string.settings_about))

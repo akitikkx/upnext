@@ -151,5 +151,12 @@
     <string name="nav_title_account">Konto</string>
     <string name="search_clear_query_description">Suchanfrage löschen</string>
     <string name="trakt_custom_list_default_description">Serien in dieser benutzerdefinierten Trakt-Liste.</string>
+    <string name="settings_episode_notifications_requires_trakt">Verbinde ein Trakt-Konto, um Benachrichtigungen zu neuen Episoden zu erhalten</string>
+    <string name="settings_hide_spoilers">Spoiler verbergen</string>
+    <string name="settings_hide_spoilers_desc">Episodenbilder weichzeichnen und Beschreibungen ungesehener Episoden bis zum Antippen ausblenden</string>
+    <string name="spoiler_hidden_title">Spoiler ausgeblendet</string>
+    <string name="spoiler_tap_to_reveal">Spoiler ausgeblendet · Zum Anzeigen tippen</string>
+    <string name="spoiler_detail_tap_to_reveal">Tippen, um Episodenbild und Beschreibung anzuzeigen</string>
+    <string name="dashboard_dismiss_connect_trakt">Trakt-Hinweis schließen</string>
 
 </resources>

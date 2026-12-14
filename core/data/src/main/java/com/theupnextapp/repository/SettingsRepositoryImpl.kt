@@ -40,6 +40,8 @@ class SettingsRepositoryImpl @Inject constructor(
     private val DATA_SAVER_ENABLED = booleanPreferencesKey("data_saver_enabled")
     private val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     private val REDUCED_MOTION_ENABLED = booleanPreferencesKey("reduced_motion_enabled")
+    private val HIDE_SPOILERS_ENABLED = booleanPreferencesKey("hide_spoilers_enabled")
+    private val TRAKT_BANNER_DISMISSED = booleanPreferencesKey("trakt_banner_dismissed")
 
     override val areNotificationsEnabled: Flow<Boolean> = dataStore.data
         .map { preferences ->
@@ -49,6 +51,16 @@ class SettingsRepositoryImpl @Inject constructor(
     override val reducedMotionStream: Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[REDUCED_MOTION_ENABLED] ?: false // Default to false
+        }
+
+    override val hideSpoilersStream: Flow<Boolean> = dataStore.data
+        .map { preferences ->
+            preferences[HIDE_SPOILERS_ENABLED] ?: false
+        }
+
+    override val isTraktBannerDismissed: Flow<Boolean> = dataStore.data
+        .map { preferences ->
+            preferences[TRAKT_BANNER_DISMISSED] ?: false
         }
 
     override val themeStream: Flow<Theme> = dataStore.data
@@ -102,6 +114,18 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setReducedMotionEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[REDUCED_MOTION_ENABLED] = enabled
+        }
+    }
+
+    override suspend fun setHideSpoilersEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[HIDE_SPOILERS_ENABLED] = enabled
+        }
+    }
+
+    override suspend fun setTraktBannerDismissed(dismissed: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[TRAKT_BANNER_DISMISSED] = dismissed
         }
     }
 }

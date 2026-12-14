@@ -2,13 +2,16 @@ package com.theupnextapp.ui.showSeasonEpisodes
 
 import android.app.Application
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.theupnextapp.core.designsystem.ui.theme.LocalHideSpoilers
 import com.theupnextapp.domain.ShowSeasonEpisode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -230,5 +233,74 @@ class ShowSeasonEpisodesScreenTest {
 
         composeTestRule.onNodeWithText("Mark Season Unwatched").performScrollTo().performClick()
         assertTrue(markSeasonUnwatchedCalled)
+    }
+
+    @Test
+    fun showSeasonEpisodes_hideSpoilersEnabled_guestUser_masksSummaryUntilTapped() {
+        val episode =
+            ShowSeasonEpisode(
+                id = 1,
+                number = 1,
+                season = 1,
+                name = "Pilot",
+                isWatched = false,
+                originalImageUrl = "",
+                mediumImageUrl = "",
+                summary = "Secret plot twist revealed",
+                airstamp = "2023-01-01T20:00:00.000Z",
+                runtime = 60,
+                type = "scripted",
+                airdate = "2023-01-01",
+                airtime = "20:00",
+                imdbID = "tt1234567",
+            )
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalHideSpoilers provides true) {
+                ShowSeasonEpisodes(
+                    seasonNumber = 1,
+                    list = listOf(episode),
+                    isAuthorizedOnTrakt = false,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Secret plot twist revealed").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("episode_spoiler_reveal_1").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Secret plot twist revealed").assertIsDisplayed()
+    }
+
+    @Test
+    fun showSeasonEpisodes_hideSpoilersEnabled_watchedEpisode_showsSummaryImmediately() {
+        val watchedEpisode =
+            ShowSeasonEpisode(
+                id = 1,
+                number = 1,
+                season = 1,
+                name = "Pilot",
+                isWatched = true,
+                originalImageUrl = "",
+                mediumImageUrl = "",
+                summary = "Already watched plot twist",
+                airstamp = "2023-01-01T20:00:00.000Z",
+                runtime = 60,
+                type = "scripted",
+                airdate = "2023-01-01",
+                airtime = "20:00",
+                imdbID = "tt1234567",
+            )
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalHideSpoilers provides true) {
+                ShowSeasonEpisodes(
+                    seasonNumber = 1,
+                    list = listOf(watchedEpisode),
+                    isAuthorizedOnTrakt = true,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("episode_spoiler_reveal_1").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Already watched plot twist").performScrollTo().assertIsDisplayed()
     }
 }

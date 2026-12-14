@@ -34,6 +34,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +58,7 @@ import com.theupnextapp.domain.ScheduleShow
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.ui.animation.SharedTransitionKeys
 import com.theupnextapp.ui.animation.sharedBoundsIfAvailable
+import com.theupnextapp.ui.components.EmptyState
 
 @OptIn(
     ExperimentalMaterial3WindowSizeClassApi::class,
@@ -70,9 +73,42 @@ fun ScheduleScreen(
     val yesterdayShowsList = viewModel.yesterdayShowsList.collectAsStateWithLifecycle()
     val todayShowsList = viewModel.todayShowsList.collectAsStateWithLifecycle()
     val tomorrowShowsList = viewModel.tomorrowShowsList.collectAsStateWithLifecycle()
-    val scrollState = rememberScrollState()
-    // Set initial value for isLoading
     val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
+
+    ScheduleContent(
+        yesterdayShowsList = yesterdayShowsList.value,
+        todayShowsList = todayShowsList.value,
+        tomorrowShowsList = tomorrowShowsList.value,
+        isLoading = isLoading.value == true,
+        onNavigate = onNavigate,
+        contentPadding = contentPadding,
+    )
+
+    ReportDrawnWhen {
+        (
+            !yesterdayShowsList.value.isNullOrEmpty() ||
+                !tomorrowShowsList.value.isNullOrEmpty() ||
+                !todayShowsList.value.isNullOrEmpty()
+        ) || (isLoading.value == false)
+    }
+}
+
+@ExperimentalMaterial3WindowSizeClassApi
+@ExperimentalMaterial3Api
+@Composable
+internal fun ScheduleContent(
+    yesterdayShowsList: List<ScheduleShow>?,
+    todayShowsList: List<ScheduleShow>?,
+    tomorrowShowsList: List<ScheduleShow>?,
+    isLoading: Boolean,
+    onNavigate: (Destinations) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+    val scrollState = rememberScrollState()
+    val hasAnyScheduleShows =
+        !yesterdayShowsList.isNullOrEmpty() ||
+            !todayShowsList.isNullOrEmpty() ||
+            !tomorrowShowsList.isNullOrEmpty()
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -82,108 +118,115 @@ fun ScheduleScreen(
                     .testTag("dashboard_list"),
         ) {
             // Show LinearProgressIndicator at the top if loading
-            if (isLoading.value == true) {
+            if (isLoading) {
                 LinearProgressIndicator(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp), // Adjust padding as needed
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
 
-            // Scrollable content area
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f) // Allow this Column to take remaining space
-                        .verticalScroll(scrollState) // Make this part scrollable
-                        .padding(
-                            top = 8.dp + contentPadding.calculateTopPadding(),
-                            bottom = contentPadding.calculateBottomPadding()
-                        ),
-            ) {
-                // Yesterday Shows
-                yesterdayShowsList.value?.let { list ->
-                    if (list.isNotEmpty()) {
-                        ShowsRow(
-                            list = list,
-                            rowTitle = stringResource(id = R.string.title_yesterday_shows),
-                            source = "schedule_yesterday",
-                        ) {
-                            onNavigate(
-                                Destinations.ShowDetail(
-                                    source = "schedule_yesterday_${it.id}",
-                                    showId = it.showId.toString(),
-                                    showTitle = it.name,
-                                    showImageUrl = it.originalImage,
-                                    showBackgroundUrl = it.mediumImage,
-                                    imdbID = null,
-                                    isAuthorizedOnTrakt = null,
-                                    showTraktId = null,
-                                ),
-                            )
+            if (!hasAnyScheduleShows && !isLoading) {
+                EmptyState(
+                    icon = Icons.Default.Tv,
+                    title = stringResource(id = R.string.dashboard_no_tv_schedule),
+                    message = stringResource(id = R.string.dashboard_no_tv_schedule_desc),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding)
+                            .padding(24.dp)
+                            .testTag("schedule_empty_state"),
+                )
+            } else {
+                // Scrollable content area
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(scrollState)
+                            .padding(
+                                top = 8.dp + contentPadding.calculateTopPadding(),
+                                bottom = contentPadding.calculateBottomPadding(),
+                            ),
+                ) {
+                    // Yesterday Shows
+                    yesterdayShowsList?.let { list ->
+                        if (list.isNotEmpty()) {
+                            ShowsRow(
+                                list = list,
+                                rowTitle = stringResource(id = R.string.title_yesterday_shows),
+                                source = "schedule_yesterday",
+                            ) {
+                                onNavigate(
+                                    Destinations.ShowDetail(
+                                        source = "schedule_yesterday_${it.id}",
+                                        showId = it.showId.toString(),
+                                        showTitle = it.name,
+                                        showImageUrl = it.originalImage,
+                                        showBackgroundUrl = it.mediumImage,
+                                        imdbID = null,
+                                        isAuthorizedOnTrakt = null,
+                                        showTraktId = null,
+                                    ),
+                                )
+                            }
                         }
                     }
-                }
 
-                // Today Shows
-                todayShowsList.value?.let { list ->
-                    if (list.isNotEmpty()) {
-                        ShowsRow(
-                            list = list,
-                            rowTitle = stringResource(id = R.string.title_today_shows),
-                            source = "schedule_today",
-                        ) {
-                            onNavigate(
-                                Destinations.ShowDetail(
-                                    source = "schedule_today_${it.id}",
-                                    showId = it.showId.toString(),
-                                    showTitle = it.name,
-                                    showImageUrl = it.originalImage,
-                                    showBackgroundUrl = it.mediumImage,
-                                    imdbID = null,
-                                    isAuthorizedOnTrakt = null,
-                                    showTraktId = null,
-                                ),
-                            )
+                    // Today Shows
+                    todayShowsList?.let { list ->
+                        if (list.isNotEmpty()) {
+                            ShowsRow(
+                                list = list,
+                                rowTitle = stringResource(id = R.string.title_today_shows),
+                                source = "schedule_today",
+                            ) {
+                                onNavigate(
+                                    Destinations.ShowDetail(
+                                        source = "schedule_today_${it.id}",
+                                        showId = it.showId.toString(),
+                                        showTitle = it.name,
+                                        showImageUrl = it.originalImage,
+                                        showBackgroundUrl = it.mediumImage,
+                                        imdbID = null,
+                                        isAuthorizedOnTrakt = null,
+                                        showTraktId = null,
+                                    ),
+                                )
+                            }
                         }
                     }
-                }
 
-                // Tomorrow Shows
-                tomorrowShowsList.value?.let { list ->
-                    if (list.isNotEmpty()) {
-                        ShowsRow(
-                            list = list,
-                            rowTitle = stringResource(id = R.string.title_tomorrow_shows),
-                            source = "schedule_tomorrow",
-                        ) {
-                            onNavigate(
-                                Destinations.ShowDetail(
-                                    source = "schedule_tomorrow_${it.id}",
-                                    showId = it.showId.toString(),
-                                    showTitle = it.name,
-                                    showImageUrl = it.originalImage,
-                                    showBackgroundUrl = it.mediumImage,
-                                    imdbID = null,
-                                    isAuthorizedOnTrakt = null,
-                                    showTraktId = null,
-                                ),
-                            )
+                    // Tomorrow Shows
+                    tomorrowShowsList?.let { list ->
+                        if (list.isNotEmpty()) {
+                            ShowsRow(
+                                list = list,
+                                rowTitle = stringResource(id = R.string.title_tomorrow_shows),
+                                source = "schedule_tomorrow",
+                            ) {
+                                onNavigate(
+                                    Destinations.ShowDetail(
+                                        source = "schedule_tomorrow_${it.id}",
+                                        showId = it.showId.toString(),
+                                        showTitle = it.name,
+                                        showImageUrl = it.originalImage,
+                                        showBackgroundUrl = it.mediumImage,
+                                        imdbID = null,
+                                        isAuthorizedOnTrakt = null,
+                                        showTraktId = null,
+                                    ),
+                                )
+                            }
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 16.dp))
+                    Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 16.dp))
+                }
             }
         }
-    }
-    ReportDrawnWhen {
-        (
-            !yesterdayShowsList.value.isNullOrEmpty() ||
-                !tomorrowShowsList.value.isNullOrEmpty() ||
-                !todayShowsList.value.isNullOrEmpty()
-        ) || (isLoading.value == false)
     }
 }
 

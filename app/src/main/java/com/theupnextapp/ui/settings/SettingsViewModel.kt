@@ -55,6 +55,13 @@ class SettingsViewModel
                 initialValue = false,
             )
 
+        val hideSpoilersStream: StateFlow<Boolean> =
+            settingsRepository.hideSpoilersStream.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = false,
+            )
+
         fun onThemeSelected(theme: Theme) {
             viewModelScope.launch {
                 settingsRepository.setTheme(theme)
@@ -76,6 +83,12 @@ class SettingsViewModel
         fun onReducedMotionToggled(enabled: Boolean) {
             viewModelScope.launch {
                 settingsRepository.setReducedMotionEnabled(enabled)
+            }
+        }
+
+        fun onHideSpoilersToggled(enabled: Boolean) {
+            viewModelScope.launch {
+                settingsRepository.setHideSpoilersEnabled(enabled)
             }
         }
 

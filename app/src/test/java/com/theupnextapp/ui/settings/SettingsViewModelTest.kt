@@ -37,6 +37,7 @@ class SettingsViewModelTest {
         val themeFlow = MutableStateFlow(Theme.DARK)
         val dataSaverFlow = MutableStateFlow(true)
         val reducedMotionFlow = MutableStateFlow(false)
+        val hideSpoilersFlow = MutableStateFlow(false)
         val traktTokenFlow =
             MutableStateFlow(
                 TraktAccessToken(
@@ -52,6 +53,7 @@ class SettingsViewModelTest {
         `when`(mockSettingsRepository.themeStream).thenReturn(themeFlow)
         `when`(mockSettingsRepository.dataSaverStream).thenReturn(dataSaverFlow)
         `when`(mockSettingsRepository.reducedMotionStream).thenReturn(reducedMotionFlow)
+        `when`(mockSettingsRepository.hideSpoilersStream).thenReturn(hideSpoilersFlow)
         `when`(mockTraktRepository.traktAccessToken).thenReturn(traktTokenFlow)
 
         viewModel = SettingsViewModel(mockSettingsRepository, mockTraktRepository)
@@ -92,6 +94,22 @@ class SettingsViewModelTest {
             viewModel.onReducedMotionToggled(false)
             testDispatcher.scheduler.advanceUntilIdle()
             verify(mockSettingsRepository).setReducedMotionEnabled(false)
+        }
+
+    @Test
+    fun `onHideSpoilersToggled calls repository with true`() =
+        runTest {
+            viewModel.onHideSpoilersToggled(true)
+            testDispatcher.scheduler.advanceUntilIdle()
+            verify(mockSettingsRepository).setHideSpoilersEnabled(true)
+        }
+
+    @Test
+    fun `onHideSpoilersToggled calls repository with false`() =
+        runTest {
+            viewModel.onHideSpoilersToggled(false)
+            testDispatcher.scheduler.advanceUntilIdle()
+            verify(mockSettingsRepository).setHideSpoilersEnabled(false)
         }
 
     @Test

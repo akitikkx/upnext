@@ -4,6 +4,13 @@ import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Star
@@ -40,6 +48,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +83,7 @@ import com.theupnextapp.core.designsystem.ui.components.ShimmerAiringSoon
 import com.theupnextapp.core.designsystem.ui.components.ShimmerPosterCardRow
 import com.theupnextapp.core.designsystem.ui.components.ShimmerRecommended
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.theme.LocalReducedMotion
 import com.theupnextapp.core.designsystem.ui.widgets.ListPosterCard
 import com.theupnextapp.core.designsystem.ui.widgets.UpNextEpisodeCard
 import com.theupnextapp.core.designsystem.ui.widgets.UpNextLandscapeCard
@@ -97,6 +107,7 @@ fun DashboardScreen(
 ) {
     val context = LocalContext.current
     val traktAccessToken by viewModel.traktAccessToken.collectAsStateWithLifecycle()
+    val isTraktBannerDismissed by viewModel.isTraktBannerDismissed.collectAsStateWithLifecycle()
     val upNextShows by viewModel.upNextShows.collectAsStateWithLifecycle()
     val upNextImages by viewModel.upNextImages.collectAsStateWithLifecycle()
     val isLoadingUpNext by viewModel.isLoadingUpNext.collectAsStateWithLifecycle()
@@ -278,49 +289,25 @@ fun DashboardScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    val isReducedMotion = LocalReducedMotion.current
+                    AnimatedVisibility(
+                        visible = !isTraktBannerDismissed,
+                        enter = if (isReducedMotion) EnterTransition.None else fadeIn() + expandVertically(),
+                        exit = if (isReducedMotion) ExitTransition.None else fadeOut() + shrinkVertically(),
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(if (isCompactPane) 16.dp else 24.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (!isCompactPane) {
-                                    Icon(
-                                        imageVector = Icons.Default.AccountBox,
-                                        contentDescription = stringResource(id = R.string.dashboard_connect_trakt_desc),
-                                        modifier = Modifier.padding(bottom = 8.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    )
-                                }
-                                Text(
-                                    stringResource(id = R.string.dashboard_unlock_personal_tracker),
-                                    style = if (isCompactPane) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    textAlign = TextAlign.Center,
-                                    )
-                                Text(
-                                    stringResource(id = R.string.dashboard_connect_trakt_body),
-                                    style = if (isCompactPane) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-                                )
-                                Button(onClick = {
+                        Column {
+                            GuestConnectTraktCard(
+                                isCompactPane = isCompactPane,
+                                onConnectClick = {
                                     val builder = CustomTabsIntent.Builder()
                                     val customTabsIntent = builder.build()
                                     customTabsIntent.launchUrl(context, Uri.parse(TraktConstants.TRAKT_AUTH_URL))
-                                }) {
-                                    Text(stringResource(id = R.string.dashboard_connect_trakt_desc))
-                                }
-                            }
+                                },
+                                onDismissClick = viewModel::onDismissTraktBanner,
+                            )
+                            Spacer(modifier = Modifier.height(24.dp))
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(24.dp))
 
                     Text(
                         text = stringResource(id = R.string.dashboard_most_anticipated),
@@ -950,5 +937,66 @@ fun DashboardScreen(
                 !recommendedShows.isNullOrEmpty() ||
                 !regionalTrendingShows.isNullOrEmpty()
         ) || !isLoading
+    }
+}
+
+@Composable
+private fun GuestConnectTraktCard(
+    isCompactPane: Boolean,
+    onConnectClick: () -> Unit,
+    onDismissClick: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("guest_connect_trakt_card"),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            IconButton(
+                onClick = onDismissClick,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .testTag("dismiss_trakt_banner_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(id = R.string.dashboard_dismiss_connect_trakt),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
+                )
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(if (isCompactPane) 16.dp else 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!isCompactPane) {
+                        Icon(
+                            imageVector = Icons.Default.AccountBox,
+                            contentDescription = stringResource(id = R.string.dashboard_connect_trakt_desc),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    Text(
+                        stringResource(id = R.string.dashboard_unlock_personal_tracker),
+                        style = if (isCompactPane) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(id = R.string.dashboard_connect_trakt_body),
+                        style = if (isCompactPane) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                    )
+                    Button(onClick = onConnectClick) {
+                        Text(stringResource(id = R.string.dashboard_connect_trakt_desc))
+                    }
+                }
+            }
+        }
     }
 }

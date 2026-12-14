@@ -151,5 +151,12 @@
     <string name="nav_title_account">खाता</string>
     <string name="search_clear_query_description">खोज क्वेरी साफ़ करें</string>
     <string name="trakt_custom_list_default_description">इस कस्टम Trakt सूची में मौजूद शो।</string>
+    <string name="settings_episode_notifications_requires_trakt">एपिसोड प्रसारण अलर्ट पाने के लिए Trakt खाता कनेक्ट करें</string>
+    <string name="settings_hide_spoilers">स्पॉइलर छुपाएं</string>
+    <string name="settings_hide_spoilers_desc">न देखे गए एपिसोड की तस्वीरें धुंधली करें और सारांश टैप करने तक छुपाएं</string>
+    <string name="spoiler_hidden_title">स्पॉइलर छुपाया गया</string>
+    <string name="spoiler_tap_to_reveal">स्पॉइलर छुपाया गया · देखने के लिए टैप करें</string>
+    <string name="spoiler_detail_tap_to_reveal">एपिसोड की तस्वीर और विवरण देखने के लिए टैप करें</string>
+    <string name="dashboard_dismiss_connect_trakt">Trakt कार्ड बंद करें</string>
 
 </resources>
