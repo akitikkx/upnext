@@ -160,5 +160,29 @@
     <string name="dashboard_dismiss_connect_trakt">Trakt कार्ड बंद करें</string>
     <string name="dashboard_marked_episode_watched">%1$s (%2$s) देखा गया के रूप में चिह्नित</string>
     <string name="action_undo">पूर्ववत करें</string>
+    <string name="title_watch_stats">देखने के आँकड़े</string>
+    <string name="trakt_account_stats_title">देखने के आँकड़े</string>
+    <string name="trakt_account_stats_desc">कुल देखा गया समय, मासिक गतिविधि और शीर्ष शो देखें।</string>
+    <string name="stats_total_time_watched">कुल देखा गया समय</string>
+    <string name="stats_duration_days_hours">%1$d दिन %2$d घंटे</string>
+    <string name="stats_duration_hours_minutes">%1$d घंटे %2$d मि</string>
+    <string name="stats_duration_minutes_only">%1$d मि</string>
+    <string name="stats_total_hours_subtitle">%1$s घंटे टीवी</string>
+    <string name="stats_metric_episodes">एपिसोड</string>
+    <string name="stats_metric_shows">शो</string>
+    <string name="stats_metric_last_30_days">पिछले 30 दिन</string>
+    <string name="stats_metric_streak">दिन की स्ट्रीक</string>
+    <string name="stats_metric_plays">कुल प्ले</string>
+    <string name="stats_section_monthly_activity">मासिक गतिविधि</string>
+    <string name="stats_monthly_activity_empty">6 महीने का रुझान देखने के लिए एपिसोड देखें।</string>
+    <string name="stats_section_ratings">रेटिंग विवरण</string>
+    <string name="stats_ratings_average_summary">औसत %1$s / 10 · %2$s रेटिंग</string>
+    <string name="stats_section_top_shows">सबसे ज़्यादा देखे गए शो</string>
+    <string name="stats_section_recently_watched">हाल ही में देखे गए</string>
+    <string name="stats_view_full_history">पूरा इतिहास देखें</string>
+    <string name="stats_offline_fallback_banner">Trakt उपलब्ध न होने पर स्थानीय आँकड़े दिखाए जा रहे हैं।</string>
+    <string name="stats_retry_button">पुनः प्रयास करें</string>
+    <string name="stats_guest_title">अपने टीवी आँकड़े ट्रैक करें</string>
+    <string name="stats_guest_message">कुल देखा गया समय, स्ट्रीक, मासिक रुझान और अपने शीर्ष शो देखने के लिए अपना Trakt खाता कनेक्ट करें।</string>
 
 </resources>

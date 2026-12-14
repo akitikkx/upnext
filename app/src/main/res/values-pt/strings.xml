@@ -160,5 +160,29 @@
     <string name="dashboard_dismiss_connect_trakt">Fechar cartão do Trakt</string>
     <string name="dashboard_marked_episode_watched">%1$s (%2$s) marcado como assistido</string>
     <string name="action_undo">Desfazer</string>
+    <string name="title_watch_stats">Estatísticas</string>
+    <string name="trakt_account_stats_title">Estatísticas</string>
+    <string name="trakt_account_stats_desc">Veja o tempo total assistido, atividade mensal e séries favoritas.</string>
+    <string name="stats_total_time_watched">Tempo total assistido</string>
+    <string name="stats_duration_days_hours">%1$dd %2$dh</string>
+    <string name="stats_duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="stats_duration_minutes_only">%1$dm</string>
+    <string name="stats_total_hours_subtitle">%1$s horas de séries</string>
+    <string name="stats_metric_episodes">Episódios</string>
+    <string name="stats_metric_shows">Séries</string>
+    <string name="stats_metric_last_30_days">Últimos 30 dias</string>
+    <string name="stats_metric_streak">Dias seguidos</string>
+    <string name="stats_metric_plays">Reproduções</string>
+    <string name="stats_section_monthly_activity">Atividade mensal</string>
+    <string name="stats_monthly_activity_empty">Assista a episódios para ver sua tendência de 6 meses aqui.</string>
+    <string name="stats_section_ratings">Distribuição de notas</string>
+    <string name="stats_ratings_average_summary">Média %1$s / 10 · %2$s avaliações</string>
+    <string name="stats_section_top_shows">Séries mais assistidas</string>
+    <string name="stats_section_recently_watched">Assistidos recentemente</string>
+    <string name="stats_view_full_history">Ver histórico completo</string>
+    <string name="stats_offline_fallback_banner">Exibindo estatísticas locais enquanto o Trakt está indisponível.</string>
+    <string name="stats_retry_button">Tentar novamente</string>
+    <string name="stats_guest_title">Acompanhe suas estatísticas de TV</string>
+    <string name="stats_guest_message">Conecte sua conta Trakt para ver o tempo total assistido, sequências, tendências mensais e suas séries favoritas.</string>
 
 </resources>

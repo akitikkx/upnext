@@ -44,6 +44,7 @@ import com.theupnextapp.domain.TraktShowStats
 import com.theupnextapp.domain.TraktTrendingShows
 import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.domain.TraktUserListItem
+import com.theupnextapp.domain.TraktUserStats
 import com.theupnextapp.domain.TrendingShow
 import com.theupnextapp.domain.WatchHistoryItem
 import com.theupnextapp.domain.WatchHistorySyncResult
@@ -764,6 +765,10 @@ class TraktRepositoryImpl(
 
     override suspend fun getTraktRecommendations(token: String): Result<NetworkTraktRecommendationsResponse> {
         return traktAccountDataSource.getTraktRecommendations(token)
+    }
+
+    override suspend fun getTraktUserStats(token: String): Result<TraktUserStats> {
+        return traktAccountDataSource.getUserStats(token)
     }
 
     override fun invalidateShowProgress(traktId: Int) {

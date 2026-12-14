@@ -46,6 +46,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -74,7 +75,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -251,6 +254,7 @@ fun TraktAccountScreen(
                     )
                 },
                 onWatchHistoryClick = { onNavigate(Destinations.WatchHistory) },
+                onWatchStatsClick = { onNavigate(Destinations.Stats) },
                 onRemoveItem = { item ->
                     item.traktID?.let { traktId ->
                         viewModel.onRemoveFromWatchlistClick(traktId)
@@ -297,6 +301,7 @@ internal fun AccountContent(
     onConnectToTraktClick: () -> Unit,
     onWatchlistClick: (item: TraktUserListItem) -> Unit,
     onWatchHistoryClick: () -> Unit = {},
+    onWatchStatsClick: () -> Unit = {},
     onRemoveItem: (item: TraktUserListItem) -> Unit,
     onLogoutClick: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -340,39 +345,10 @@ internal fun AccountContent(
                                     ) {
                                         TraktProfileHeader(onLogoutClick = onLogoutClick)
                                         Spacer(modifier = Modifier.height(16.dp))
-                                        OutlinedCard(
-                                            onClick = onWatchHistoryClick,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(16.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.History,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                )
-                                                Spacer(modifier = Modifier.width(16.dp))
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = stringResource(R.string.trakt_account_history_title),
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                    )
-                                                    Text(
-                                                        text = stringResource(R.string.trakt_account_history_desc),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
+                                        AccountQuickLinksSection(
+                                            onWatchHistoryClick = onWatchHistoryClick,
+                                            onWatchStatsClick = onWatchStatsClick,
+                                        )
                                         Spacer(modifier = Modifier.height(16.dp))
                                     }
 
@@ -404,39 +380,10 @@ internal fun AccountContent(
                                     ) {
                                         TraktProfileHeader(onLogoutClick = onLogoutClick)
                                         Spacer(modifier = Modifier.height(16.dp))
-                                        OutlinedCard(
-                                            onClick = onWatchHistoryClick,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(16.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.History,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                )
-                                                Spacer(modifier = Modifier.width(16.dp))
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = stringResource(R.string.trakt_account_history_title),
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                    )
-                                                    Text(
-                                                        text = stringResource(R.string.trakt_account_history_desc),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
+                                        AccountQuickLinksSection(
+                                            onWatchHistoryClick = onWatchHistoryClick,
+                                            onWatchStatsClick = onWatchStatsClick,
+                                        )
                                         Spacer(modifier = Modifier.height(16.dp))
                                     }
                                 },
@@ -448,6 +395,75 @@ internal fun AccountContent(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AccountQuickLinksSection(
+    onWatchHistoryClick: () -> Unit,
+    onWatchStatsClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AccountQuickLinkCard(
+            icon = Icons.Default.History,
+            title = stringResource(R.string.trakt_account_history_title),
+            description = stringResource(R.string.trakt_account_history_desc),
+            onClick = onWatchHistoryClick,
+            modifier = Modifier.testTag("account_watch_history_card"),
+        )
+        AccountQuickLinkCard(
+            icon = Icons.Default.BarChart,
+            title = stringResource(R.string.trakt_account_stats_title),
+            description = stringResource(R.string.trakt_account_stats_desc),
+            onClick = onWatchStatsClick,
+            modifier = Modifier.testTag("account_watch_stats_card"),
+        )
+    }
+}
+
+@Composable
+private fun AccountQuickLinkCard(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

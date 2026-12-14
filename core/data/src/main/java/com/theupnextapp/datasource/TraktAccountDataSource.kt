@@ -31,6 +31,7 @@ import com.theupnextapp.database.TraktDao
 import com.theupnextapp.database.UpnextDao
 import com.theupnextapp.domain.ShowSeasonEpisode
 import com.theupnextapp.domain.TraktCheckInStatus
+import com.theupnextapp.domain.TraktUserStats
 import com.theupnextapp.network.TraktService
 import com.theupnextapp.network.TvMazeService
 import com.theupnextapp.network.models.trakt.NetworkTraktAddShowToListRequest
@@ -756,6 +757,25 @@ constructor(
                 Result.success(Unit)
             } catch (e: Exception) {
                 logTraktException("Error refreshing custom list items for list $listTraktId", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun getUserStats(token: String): Result<TraktUserStats> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            try {
+                val bearerToken = formatBearerToken(token)
+                val response = traktService.getUserStatsAsync(bearerToken).await()
+                Result.success(response.asDomainModel())
+            } catch (e: HttpException) {
+                val errorBody = e.response()?.errorBody()?.stringSuspending()
+                val userMessage = parseTraktApiError(errorBody, "Failed to load watch stats.", moshi)
+                logTraktException("HTTP error fetching Trakt user stats: $userMessage", e)
+                Result.failure(Exception(userMessage, e))
+            } catch (e: Exception) {
+                logTraktException("Error fetching Trakt user stats", e)
                 Result.failure(e)
             }
         }
