@@ -27,8 +27,11 @@ data class NetworkTraktUserStatsResponse(
     val shows: NetworkTraktUserStatsShows? = null,
     val episodes: NetworkTraktUserStatsEpisodes? = null,
     val ratings: NetworkTraktUserStatsRatings? = null,
-    val lists: NetworkTraktUserStatsLists? = null,
-    val watchlist: NetworkTraktUserStatsWatchlist? = null,
+    val progress: NetworkTraktUserStatsProgress? = null,
+    val lists: Int? = null,
+    val list_comments: Int? = null,
+    val total_minutes: Int? = null,
+    val total_plays: Int? = null,
 )
 
 data class NetworkTraktUserStatsShows(
@@ -52,17 +55,10 @@ data class NetworkTraktUserStatsRatings(
     val distribution: Map<String, Int>? = null,
 )
 
-data class NetworkTraktUserStatsLists(
-    val personal: Int? = null,
-    val collaborated: Int? = null,
-    val liked: Int? = null,
-)
-
-data class NetworkTraktUserStatsWatchlist(
-    val movies: Int? = null,
-    val shows: Int? = null,
-    val seasons: Int? = null,
-    val episodes: Int? = null,
+data class NetworkTraktUserStatsProgress(
+    val started: Int? = null,
+    val finished: Int? = null,
+    val dropped: Int? = null,
 )
 
 fun NetworkTraktUserStatsResponse.asDomainModel(): TraktUserStats {
@@ -91,8 +87,7 @@ fun NetworkTraktUserStatsResponse.asDomainModel(): TraktUserStats {
         showsRatings = shows?.ratings ?: 0,
         ratingsTotal = ratings?.total ?: 0,
         ratingsDistribution = parsedDistribution,
-        watchlistShows = watchlist?.shows ?: 0,
-        personalLists = lists?.personal ?: 0,
+        personalLists = lists ?: 0,
     )
 }
 
