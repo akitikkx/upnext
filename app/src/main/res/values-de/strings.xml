@@ -160,5 +160,29 @@
     <string name="dashboard_dismiss_connect_trakt">Trakt-Hinweis schließen</string>
     <string name="dashboard_marked_episode_watched">%1$s (%2$s) als gesehen markiert</string>
     <string name="action_undo">Rückgängig</string>
+    <string name="title_watch_stats">Statistiken</string>
+    <string name="trakt_account_stats_title">Statistiken</string>
+    <string name="trakt_account_stats_desc">Gesamte Sehzeit, monatliche Aktivität und Top-Serien ansehen.</string>
+    <string name="stats_total_time_watched">Gesamte Sehzeit</string>
+    <string name="stats_duration_days_hours">%1$dT %2$dStd</string>
+    <string name="stats_duration_hours_minutes">%1$dStd %2$dMin</string>
+    <string name="stats_duration_minutes_only">%1$dMin</string>
+    <string name="stats_total_hours_subtitle">%1$s Stunden Serien</string>
+    <string name="stats_metric_episodes">Episoden</string>
+    <string name="stats_metric_shows">Serien</string>
+    <string name="stats_metric_last_30_days">Letzte 30 Tage</string>
+    <string name="stats_metric_streak">Tage-Serie</string>
+    <string name="stats_metric_plays">Wiedergaben</string>
+    <string name="stats_section_monthly_activity">Monatliche Aktivität</string>
+    <string name="stats_monthly_activity_empty">Sieh Episoden an, um deinen 6-Monats-Trend hier zu sehen.</string>
+    <string name="stats_section_ratings">Bewertungen</string>
+    <string name="stats_ratings_average_summary">Ø %1$s / 10 · %2$s Bewertungen</string>
+    <string name="stats_section_top_shows">Meistgesehene Serien</string>
+    <string name="stats_section_recently_watched">Zuletzt gesehen</string>
+    <string name="stats_view_full_history">Gesamten Verlauf ansehen</string>
+    <string name="stats_offline_fallback_banner">Lokale Statistiken werden angezeigt, da Trakt nicht erreichbar ist.</string>
+    <string name="stats_retry_button">Erneut versuchen</string>
+    <string name="stats_guest_title">Verfolge deine TV-Statistiken</string>
+    <string name="stats_guest_message">Verbinde dein Trakt-Konto, um deine Sehzeit, Serien-Streaks, monatliche Trends und Top-Serien zu sehen.</string>
 
 </resources>

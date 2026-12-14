@@ -27,6 +27,7 @@ import com.theupnextapp.domain.TraktShowStats
 import com.theupnextapp.domain.TraktTrendingShows
 import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.domain.TraktUserListItem
+import com.theupnextapp.domain.TraktUserStats
 import com.theupnextapp.domain.WatchHistoryItem
 import com.theupnextapp.domain.WatchHistorySyncResult
 import com.theupnextapp.network.models.trakt.NetworkTraktHistoryResponse
@@ -229,5 +230,8 @@ interface TraktRepository : TrackingProvider {
     suspend fun clearWatchHistory()
 
     suspend fun getTraktRecommendations(token: String): Result<NetworkTraktRecommendationsResponse>
+
+    suspend fun getTraktUserStats(token: String): Result<TraktUserStats>
+
     fun invalidateShowProgress(traktId: Int)
 }

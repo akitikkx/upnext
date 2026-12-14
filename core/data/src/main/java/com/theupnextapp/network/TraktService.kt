@@ -61,6 +61,7 @@ import com.theupnextapp.network.models.trakt.NetworkTraktUserListItemResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktUserListsResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktUserRatingResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktUserSettingsResponse
+import com.theupnextapp.network.models.trakt.NetworkTraktUserStatsResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktWatchedShowsResponse
 import com.theupnextapp.network.models.trakt.NetworkTraktWatchlistRequest
 import com.theupnextapp.network.models.trakt.NetworkTraktWatchlistResponse
@@ -124,6 +125,11 @@ interface TraktService {
     fun getUserSettingsAsync(
         @Header("Authorization") token: String,
     ): Deferred<NetworkTraktUserSettingsResponse>
+
+    @GET("users/me/stats")
+    fun getUserStatsAsync(
+        @Header("Authorization") token: String,
+    ): Deferred<NetworkTraktUserStatsResponse>
 
     @GET("users/{id}/lists")
     fun getUserCustomListsAsync(

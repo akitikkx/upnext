@@ -13,6 +13,7 @@ import com.theupnextapp.domain.TraktShowStats
 import com.theupnextapp.domain.TraktTrendingShows
 import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.domain.TraktUserListItem
+import com.theupnextapp.domain.TraktUserStats
 import com.theupnextapp.domain.WatchHistoryItem
 import com.theupnextapp.domain.WatchHistorySyncResult
 import com.theupnextapp.network.models.trakt.NetworkTraktHistoryResponse
@@ -475,6 +476,10 @@ class FakeTraktRepository : TraktRepository {
     fun setLoadingMostAnticipated(loading: Boolean) {
         _isLoadingTraktMostAnticipated.value = loading
     }
+
+    var userStatsResult: Result<TraktUserStats> = Result.success(TraktUserStats())
+
+    override suspend fun getTraktUserStats(token: String): Result<TraktUserStats> = userStatsResult
 
     val invalidatedShowProgressIds = mutableListOf<Int>()
 

@@ -150,5 +150,8 @@ sealed interface Destinations {
     data object WatchHistory : Destinations
 
     @Serializable
+    data object Stats : Destinations
+
+    @Serializable
     data object EmptyDetail : Destinations
 }

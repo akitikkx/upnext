@@ -160,5 +160,29 @@
     <string name="dashboard_dismiss_connect_trakt">Cerrar tarjeta de Trakt</string>
     <string name="dashboard_marked_episode_watched">%1$s (%2$s) marcado como visto</string>
     <string name="action_undo">Deshacer</string>
+    <string name="title_watch_stats">Estadísticas</string>
+    <string name="trakt_account_stats_title">Estadísticas</string>
+    <string name="trakt_account_stats_desc">Consulta tu tiempo total visto, actividad mensual y series favoritas.</string>
+    <string name="stats_total_time_watched">Tiempo total visto</string>
+    <string name="stats_duration_days_hours">%1$dd %2$dh</string>
+    <string name="stats_duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="stats_duration_minutes_only">%1$dm</string>
+    <string name="stats_total_hours_subtitle">%1$s horas de TV</string>
+    <string name="stats_metric_episodes">Episodios</string>
+    <string name="stats_metric_shows">Series</string>
+    <string name="stats_metric_last_30_days">Últimos 30 días</string>
+    <string name="stats_metric_streak">Días seguidos</string>
+    <string name="stats_metric_plays">Reproducciones</string>
+    <string name="stats_section_monthly_activity">Actividad mensual</string>
+    <string name="stats_monthly_activity_empty">Marca episodios como vistos para ver tu tendencia de 6 meses.</string>
+    <string name="stats_section_ratings">Distribución de valoraciones</string>
+    <string name="stats_ratings_average_summary">Media %1$s / 10 · %2$s valoraciones</string>
+    <string name="stats_section_top_shows">Series más vistas</string>
+    <string name="stats_section_recently_watched">Visto recientemente</string>
+    <string name="stats_view_full_history">Ver historial completo</string>
+    <string name="stats_offline_fallback_banner">Mostrando estadísticas locales mientras Trakt no está disponible.</string>
+    <string name="stats_retry_button">Reintentar</string>
+    <string name="stats_guest_title">Sigue tus estadísticas de TV</string>
+    <string name="stats_guest_message">Conecta tu cuenta de Trakt para ver el tiempo total visto, rachas, tendencias mensuales y tus series principales.</string>
 
 </resources>

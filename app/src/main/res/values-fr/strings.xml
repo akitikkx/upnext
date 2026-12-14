@@ -160,5 +160,29 @@
     <string name="dashboard_dismiss_connect_trakt">Fermer la carte Trakt</string>
     <string name="dashboard_marked_episode_watched">%1$s (%2$s) marqué comme vu</string>
     <string name="action_undo">Annuler</string>
+    <string name="title_watch_stats">Statistiques</string>
+    <string name="trakt_account_stats_title">Statistiques</string>
+    <string name="trakt_account_stats_desc">Consultez votre temps de visionnage, activité mensuelle et séries préférées.</string>
+    <string name="stats_total_time_watched">Temps total regardé</string>
+    <string name="stats_duration_days_hours">%1$dj %2$dh</string>
+    <string name="stats_duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="stats_duration_minutes_only">%1$dm</string>
+    <string name="stats_total_hours_subtitle">%1$s heures de séries</string>
+    <string name="stats_metric_episodes">Épisodes</string>
+    <string name="stats_metric_shows">Séries</string>
+    <string name="stats_metric_last_30_days">30 derniers jours</string>
+    <string name="stats_metric_streak">Jours d\'affilée</string>
+    <string name="stats_metric_plays">Visionnages</string>
+    <string name="stats_section_monthly_activity">Activité mensuelle</string>
+    <string name="stats_monthly_activity_empty">Regardez des épisodes pour afficher votre tendance sur 6 mois.</string>
+    <string name="stats_section_ratings">Répartition des notes</string>
+    <string name="stats_ratings_average_summary">Moy. %1$s / 10 · %2$s notes</string>
+    <string name="stats_section_top_shows">Séries les plus regardées</string>
+    <string name="stats_section_recently_watched">Récemment regardé</string>
+    <string name="stats_view_full_history">Voir tout l\'historique</string>
+    <string name="stats_offline_fallback_banner">Affichage des statistiques locales pendant que Trakt est indisponible.</string>
+    <string name="stats_retry_button">Réessayer</string>
+    <string name="stats_guest_title">Suivez vos statistiques TV</string>
+    <string name="stats_guest_message">Connectez votre compte Trakt pour voir votre temps de visionnage, vos séries d\'affilée, vos tendances mensuelles et vos meilleures séries.</string>
 
 </resources>

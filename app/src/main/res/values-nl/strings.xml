@@ -160,5 +160,29 @@
     <string name="dashboard_dismiss_connect_trakt">Trakt-kaart sluiten</string>
     <string name="dashboard_marked_episode_watched">%1$s (%2$s) gemarkeerd als bekeken</string>
     <string name="action_undo">Ongedaan maken</string>
+    <string name="title_watch_stats">Kijkstatistieken</string>
+    <string name="trakt_account_stats_title">Kijkstatistieken</string>
+    <string name="trakt_account_stats_desc">Bekijk totale kijktijd, maandelijkse activiteit en topseries.</string>
+    <string name="stats_total_time_watched">Totale kijktijd</string>
+    <string name="stats_duration_days_hours">%1$dd %2$du</string>
+    <string name="stats_duration_hours_minutes">%1$du %2$dm</string>
+    <string name="stats_duration_minutes_only">%1$dm</string>
+    <string name="stats_total_hours_subtitle">%1$s uur aan series</string>
+    <string name="stats_metric_episodes">Afleveringen</string>
+    <string name="stats_metric_shows">Series</string>
+    <string name="stats_metric_last_30_days">Laatste 30 dagen</string>
+    <string name="stats_metric_streak">Dagen op rij</string>
+    <string name="stats_metric_plays">Keer bekeken</string>
+    <string name="stats_section_monthly_activity">Maandelijkse activiteit</string>
+    <string name="stats_monthly_activity_empty">Kijk afleveringen om hier je 6-maandentrend te zien.</string>
+    <string name="stats_section_ratings">Beoordelingen</string>
+    <string name="stats_ratings_average_summary">Gem. %1$s / 10 · %2$s beoordelingen</string>
+    <string name="stats_section_top_shows">Meest bekeken series</string>
+    <string name="stats_section_recently_watched">Recent bekeken</string>
+    <string name="stats_view_full_history">Volledige geschiedenis bekijken</string>
+    <string name="stats_offline_fallback_banner">Lokale kijkstatistieken worden getoond terwijl Trakt onbereikbaar is.</string>
+    <string name="stats_retry_button">Opnieuw proberen</string>
+    <string name="stats_guest_title">Volg je tv-statistieken</string>
+    <string name="stats_guest_message">Koppel je Trakt-account om je totale kijktijd, reeksen, maandelijkse trends en topseries te zien.</string>
 
 </resources>
