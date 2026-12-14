@@ -2,6 +2,7 @@
 
 package com.theupnextapp.core.designsystem.ui.widgets
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -38,6 +36,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.theupnextapp.core.designsystem.ui.components.AnimatedWatchedToggleButton
 import com.theupnextapp.core.designsystem.ui.modifiers.bounceClick
+import com.theupnextapp.core.designsystem.ui.theme.LocalHideSpoilers
 
 @Composable
 fun UpNextLandscapeCard(
@@ -49,9 +48,12 @@ fun UpNextLandscapeCard(
     imageUrl: String?,
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
+    markWatchedContentDescription: String = "Mark as watched",
     onCardClick: () -> Unit = {},
     onMarkAsWatchedClick: () -> Unit = {},
 ) {
+    val shouldMaskSpoiler = LocalHideSpoilers.current && !isWatched
+
     Card(
         shape = RoundedCornerShape(12.dp),
         colors =
@@ -69,6 +71,12 @@ fun UpNextLandscapeCard(
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f),
             ) {
+                val resolvedImageModifier =
+                    if (shouldMaskSpoiler && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        imageModifier.fillMaxSize().blur(20.dp)
+                    } else {
+                        imageModifier.fillMaxSize()
+                    }
                 // Background image
                 AsyncImage(
                     model =
@@ -78,8 +86,18 @@ fun UpNextLandscapeCard(
                             .build(),
                     contentDescription = showTitle,
                     contentScale = ContentScale.Crop,
-                    modifier = imageModifier.fillMaxSize(),
+                    modifier = resolvedImageModifier,
                 )
+
+                if (shouldMaskSpoiler) {
+                    val maskAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.45f else 0.94f
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = maskAlpha)),
+                    )
+                }
 
                 // Atmospheric gradient overlay for contrast on text/chips
                 Box(
@@ -120,16 +138,24 @@ fun UpNextLandscapeCard(
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        modifier = Modifier.size(36.dp).align(Alignment.BottomEnd),
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(48.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                            modifier = Modifier.size(40.dp),
+                        ) {}
                         AnimatedWatchedToggleButton(
                             isWatched = isWatched,
                             onToggle = onMarkAsWatchedClick,
-                            modifier = Modifier.testTag("mark_watched_card_button"),
-                            iconSize = 20.dp,
+                            contentDescription = markWatchedContentDescription,
+                            modifier = Modifier.size(48.dp).testTag("mark_watched_card_button"),
+                            iconSize = 22.dp,
                         )
                     }
                 }

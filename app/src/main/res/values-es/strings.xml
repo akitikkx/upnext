@@ -158,5 +158,7 @@
     <string name="spoiler_tap_to_reveal">Spoiler oculto · Toca para revelar</string>
     <string name="spoiler_detail_tap_to_reveal">Toca para revelar la imagen y la sinopsis del episodio</string>
     <string name="dashboard_dismiss_connect_trakt">Cerrar tarjeta de Trakt</string>
+    <string name="dashboard_marked_episode_watched">%1$s (%2$s) marcado como visto</string>
+    <string name="action_undo">Deshacer</string>
 
 </resources>

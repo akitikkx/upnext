@@ -10,12 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +41,7 @@ fun UpNextEpisodeCard(
     imageUrl: String?,
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
+    markWatchedContentDescription: String = "Mark as watched",
     onCardClick: () -> Unit = {},
     onMarkAsWatchedClick: () -> Unit = {},
 ) {
@@ -99,16 +96,24 @@ fun UpNextEpisodeCard(
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                        modifier = Modifier.size(36.dp).align(Alignment.BottomEnd),
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(48.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                            modifier = Modifier.size(40.dp),
+                        ) {}
                         AnimatedWatchedToggleButton(
                             isWatched = isWatched,
                             onToggle = onMarkAsWatchedClick,
-                            modifier = Modifier.testTag("mark_watched_card_button"),
-                            iconSize = 20.dp,
+                            contentDescription = markWatchedContentDescription,
+                            modifier = Modifier.size(48.dp).testTag("mark_watched_card_button"),
+                            iconSize = 22.dp,
                         )
                     }
                 }

@@ -158,5 +158,7 @@
     <string name="spoiler_tap_to_reveal">Spoiler ausgeblendet · Zum Anzeigen tippen</string>
     <string name="spoiler_detail_tap_to_reveal">Tippen, um Episodenbild und Beschreibung anzuzeigen</string>
     <string name="dashboard_dismiss_connect_trakt">Trakt-Hinweis schließen</string>
+    <string name="dashboard_marked_episode_watched">%1$s (%2$s) als gesehen markiert</string>
+    <string name="action_undo">Rückgängig</string>
 
 </resources>

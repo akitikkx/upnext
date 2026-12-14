@@ -402,4 +402,6 @@
     <string name="spoiler_tap_to_reveal">Spoiler hidden · Tap to reveal</string>
     <string name="spoiler_detail_tap_to_reveal">Tap to reveal episode image and overview</string>
     <string name="dashboard_dismiss_connect_trakt">Dismiss Connect Trakt card</string>
+    <string name="dashboard_marked_episode_watched">Marked %1$s (%2$s) watched</string>
+    <string name="action_undo">Undo</string>
 </resources>

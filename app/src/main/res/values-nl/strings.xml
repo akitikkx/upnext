@@ -158,5 +158,7 @@
     <string name="spoiler_tap_to_reveal">Spoiler verborgen · Tik om te tonen</string>
     <string name="spoiler_detail_tap_to_reveal">Tik om de afbeelding en samenvatting te tonen</string>
     <string name="dashboard_dismiss_connect_trakt">Trakt-kaart sluiten</string>
+    <string name="dashboard_marked_episode_watched">%1$s (%2$s) gemarkeerd als bekeken</string>
+    <string name="action_undo">Ongedaan maken</string>
 
 </resources>
