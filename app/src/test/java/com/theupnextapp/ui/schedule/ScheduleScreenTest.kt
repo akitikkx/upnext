@@ -28,8 +28,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.theupnextapp.domain.ScheduleShow
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,5 +110,42 @@ class ScheduleScreenTest {
 
         composeTestRule.onNodeWithTag("schedule_empty_state").assertDoesNotExist()
         composeTestRule.onNodeWithText("Severance").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("schedule_export_ical_button").assertIsDisplayed()
+    }
+
+    @Test
+    fun scheduleContent_exportButtonClick_invokesCallback() {
+        var exportClicked = false
+        val sampleShow =
+            ScheduleShow(
+                id = 2,
+                showId = 20,
+                originalImage = "",
+                mediumImage = "",
+                language = "English",
+                name = "Silo",
+                officialSite = null,
+                premiered = "2023-05-05",
+                runtime = "50",
+                status = "Running",
+                summary = "Sci-fi mystery",
+                type = "Scripted",
+                updated = "2026-12-01",
+                url = "",
+            )
+
+        composeTestRule.setContent {
+            ScheduleContent(
+                yesterdayShowsList = emptyList(),
+                todayShowsList = listOf(sampleShow),
+                tomorrowShowsList = emptyList(),
+                isLoading = false,
+                onNavigate = {},
+                onExportCalendar = { exportClicked = true },
+            )
+        }
+
+        composeTestRule.onNodeWithTag("schedule_export_ical_button").performClick()
+        assertTrue(exportClicked)
     }
 }
