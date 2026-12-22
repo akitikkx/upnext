@@ -445,4 +445,15 @@
     <string name="custom_lists_item_count">%1$d shows</string>
     <string name="custom_lists_single_item_count">1 show</string>
     <string name="custom_lists_swipe_hint">Tap to view, swipe to remove from this list.</string>
+    <string name="schedule_export_calendar_button">Export .ics</string>
+    <string name="schedule_export_chooser_title">Export TV Schedule</string>
+    <string name="schedule_export_share_subject">Upnext TV Schedule (.ics)</string>
+    <string name="schedule_export_empty_message">No upcoming episodes available to export.</string>
+    <string name="schedule_export_error_message">Unable to export schedule right now. Please try again.</string>
+    <string name="widget_name">Upnext Schedule</string>
+    <string name="widget_description">See your upcoming episodes or what is airing tonight on TV right from your home screen.</string>
+    <string name="widget_title_up_next">Up Next</string>
+    <string name="widget_title_tonight_on_tv">Tonight on TV</string>
+    <string name="widget_empty_message">Open Upnext to load your upcoming shows.</string>
+    <string name="widget_refresh_content_description">Refresh widget</string>
 </resources>

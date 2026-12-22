@@ -28,6 +28,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.Constraints
@@ -48,6 +49,7 @@ import com.theupnextapp.database.asDomainModel
 import com.theupnextapp.domain.TraktAccessToken
 import com.theupnextapp.domain.isTraktAccessTokenValid
 import com.theupnextapp.repository.TraktRepository
+import com.theupnextapp.widget.UpnextGlanceWidget
 import com.theupnextapp.work.BaseWorker
 import com.theupnextapp.work.NotificationWorker
 import com.theupnextapp.work.RefreshDashboardShowsWorker
@@ -84,6 +86,17 @@ class UpnextApplication : Application(), Configuration.Provider, ImageLoaderFact
         setupTheme()
         createNotificationChannels()
         initializeBackgroundTasks()
+        refreshHomeWidgets()
+    }
+
+    private fun refreshHomeWidgets() {
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching {
+                UpnextGlanceWidget().updateAll(this@UpnextApplication)
+            }.onFailure { error ->
+                Timber.tag("UpnextApplication").w(error, "Failed to update home screen widgets")
+            }
+        }
     }
 
     override val workManagerConfiguration: Configuration

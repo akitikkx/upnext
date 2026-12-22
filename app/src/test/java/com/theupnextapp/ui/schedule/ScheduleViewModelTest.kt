@@ -13,9 +13,18 @@
 package com.theupnextapp.ui.schedule
 
 import androidx.work.WorkManager
+import app.cash.turbine.test
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.theupnextapp.CoroutineTestRule
 import com.theupnextapp.domain.ScheduleShow
+import com.theupnextapp.domain.TraktAccessToken
+import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleEpisode
+import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleEpisodeIds
+import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleResponse
+import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleResponseItem
+import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleShow
+import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleShowIds
+import com.theupnextapp.repository.TraktRepository
 import com.theupnextapp.repository.fakes.FakeDashboardRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -28,6 +37,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @ExperimentalCoroutinesApi
 class ScheduleViewModelTest {
@@ -40,12 +52,14 @@ class ScheduleViewModelTest {
 
     private lateinit var viewModel: ScheduleViewModel
     private lateinit var fakeRepository: FakeDashboardRepository
+    private lateinit var traktRepository: TraktRepository
 
     @Before
     fun setup() {
         workManager = Mockito.mock(WorkManager::class.java)
         fakeRepository = FakeDashboardRepository()
-        viewModel = ScheduleViewModel(fakeRepository, workManager, firebaseAnalytics)
+        traktRepository = mock()
+        viewModel = ScheduleViewModel(fakeRepository, traktRepository, workManager, firebaseAnalytics)
     }
 
     @Test
@@ -202,5 +216,105 @@ class ScheduleViewModelTest {
         // Then
         assertEquals(shows, viewModel.tomorrowShowsList.value)
         collectJob.cancel()
+    }
+
+    @Test
+    fun `exportScheduleToIcs for guest emits success with TV schedule events`() = runTest {
+        whenever(traktRepository.getTraktAccessTokenSync()).thenReturn(null)
+        fakeRepository.setTodayShows(
+            listOf(
+                ScheduleShow(
+                    id = 10,
+                    showId = 100,
+                    name = "Severance",
+                    summary = "<p>Great show</p>",
+                    originalImage = null,
+                    mediumImage = null,
+                    language = "English",
+                    officialSite = null,
+                    premiered = "2022-02-18",
+                    runtime = "55",
+                    status = "Running",
+                    type = "Scripted",
+                    updated = null,
+                    url = null,
+                ),
+            ),
+        )
+
+        viewModel.calendarExportEvent.test {
+            viewModel.exportScheduleToIcs()
+            val event = awaitItem()
+            assertTrue(event is CalendarExportResult.Success)
+            val success = event as CalendarExportResult.Success
+            assertFalse(success.isPersonalized)
+            assertEquals(1, success.eventCount)
+            assertTrue(success.icsContent.contains("SUMMARY:Severance"))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `exportScheduleToIcs when schedule is empty emits empty result`() = runTest {
+        whenever(traktRepository.getTraktAccessTokenSync()).thenReturn(null)
+        fakeRepository.setTodayShows(emptyList())
+        fakeRepository.setTomorrowShows(emptyList())
+
+        viewModel.calendarExportEvent.test {
+            viewModel.exportScheduleToIcs()
+            val event = awaitItem()
+            assertEquals(CalendarExportResult.Empty, event)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `exportScheduleToIcs for authorized Trakt user emits personalized UTC calendar`() = runTest {
+        val nowSeconds = System.currentTimeMillis() / 1000L
+        whenever(traktRepository.getTraktAccessTokenSync()).thenReturn(
+            TraktAccessToken(
+                access_token = "token-123",
+                created_at = nowSeconds,
+                expires_in = 7200L,
+                refresh_token = "refresh-123",
+                scope = "public",
+                token_type = "bearer",
+            ),
+        )
+        val scheduleResponse =
+            NetworkTraktMyScheduleResponse().apply {
+                add(
+                    NetworkTraktMyScheduleResponseItem(
+                        first_aired = "2026-12-16T01:00:00.000Z",
+                        episode =
+                            NetworkTraktMyScheduleEpisode(
+                                season = 1,
+                                number = 4,
+                                title = "Aldhani",
+                                ids = NetworkTraktMyScheduleEpisodeIds(555, null, null, null),
+                            ),
+                        show =
+                            NetworkTraktMyScheduleShow(
+                                title = "Andor",
+                                year = 2022,
+                                ids = NetworkTraktMyScheduleShowIds(88, "andor", null, null, null),
+                            ),
+                    ),
+                )
+            }
+        whenever(traktRepository.getTraktMySchedule(any(), any(), any()))
+            .thenReturn(Result.success(scheduleResponse))
+
+        viewModel.calendarExportEvent.test {
+            viewModel.exportScheduleToIcs()
+            val event = awaitItem()
+            assertTrue(event is CalendarExportResult.Success)
+            val success = event as CalendarExportResult.Success
+            assertTrue(success.isPersonalized)
+            assertEquals(1, success.eventCount)
+            assertTrue(success.icsContent.contains("DTSTART:20261216T010000Z"))
+            assertTrue(success.icsContent.contains("SUMMARY:Andor — S01E04 · Aldhani"))
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

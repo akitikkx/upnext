@@ -202,4 +202,15 @@
     <string name="custom_lists_single_item_count">1 série</string>
     <string name="custom_lists_swipe_hint">Toque para ver, deslize para remover desta lista.</string>
 
+    <string name="schedule_export_calendar_button">Exportar .ics</string>
+    <string name="schedule_export_chooser_title">Exportar programação de TV</string>
+    <string name="schedule_export_share_subject">Programação de TV Upnext (.ics)</string>
+    <string name="schedule_export_empty_message">Nenhum próximo episódio disponível para exportar.</string>
+    <string name="schedule_export_error_message">Não foi possível exportar a programação agora. Tente novamente.</string>
+    <string name="widget_name">Programação Upnext</string>
+    <string name="widget_description">Veja seus próximos episódios ou o que passa hoje na TV direto na tela inicial.</string>
+    <string name="widget_title_up_next">A seguir</string>
+    <string name="widget_title_tonight_on_tv">Hoje na TV</string>
+    <string name="widget_empty_message">Abra o Upnext para carregar suas próximas séries.</string>
+    <string name="widget_refresh_content_description">Atualizar widget</string>
 </resources>

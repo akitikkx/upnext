@@ -198,6 +198,9 @@ dependencies {
     implementation libs.runtime.livedata
     // Compose Icons Extended
     implementation libs.material.icons.extended
+    // Jetpack Glance Home Screen Widgets
+    implementation libs.glance.appwidget
+    implementation libs.glance.material3
 
     // Navigation and Serialization
     implementation libs.androidx.navigation.compose

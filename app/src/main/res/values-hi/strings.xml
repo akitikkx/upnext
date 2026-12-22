@@ -202,4 +202,15 @@
     <string name="custom_lists_single_item_count">1 शो</string>
     <string name="custom_lists_swipe_hint">देखने के लिए टैप करें, इस सूची से हटाने के लिए स्वाइप करें।</string>
 
+    <string name="schedule_export_calendar_button">.ics निर्यात करें</string>
+    <string name="schedule_export_chooser_title">टीवी शेड्यूल निर्यात करें</string>
+    <string name="schedule_export_share_subject">Upnext टीवी शेड्यूल (.ics)</string>
+    <string name="schedule_export_empty_message">निर्यात करने के लिए कोई आगामी एपिसोड उपलब्ध नहीं है।</string>
+    <string name="schedule_export_error_message">अभी शेड्यूल निर्यात नहीं किया जा सका। कृपया पुनः प्रयास करें।</string>
+    <string name="widget_name">Upnext शेड्यूल</string>
+    <string name="widget_description">अपनी होम स्क्रीन से सीधे आगामी एपिसोड या आज रात टीवी पर आने वाले शो देखें।</string>
+    <string name="widget_title_up_next">आगे देखें</string>
+    <string name="widget_title_tonight_on_tv">आज रात टीवी पर</string>
+    <string name="widget_empty_message">अपने आगामी शो लोड करने के लिए Upnext खोलें।</string>
+    <string name="widget_refresh_content_description">विजेट रीफ़्रेश करें</string>
 </resources>
