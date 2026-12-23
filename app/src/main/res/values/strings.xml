@@ -456,4 +456,10 @@
     <string name="widget_title_tonight_on_tv">Tonight on TV</string>
     <string name="widget_empty_message">Open Upnext to load your upcoming shows.</string>
     <string name="widget_refresh_content_description">Refresh widget</string>
+    <string name="custom_lists_delete_button">Delete list</string>
+    <string name="custom_lists_delete_dialog_title">Delete Custom List</string>
+    <string name="custom_lists_delete_dialog_message">Delete \"%1$s\"? This permanently removes the list from your Trakt account.</string>
+    <string name="custom_lists_delete_action">Delete</string>
+    <string name="custom_lists_empty_title">%1$s is empty</string>
+    <string name="custom_lists_empty_message">Open any show and tap Lists to add it here.</string>
 </resources>

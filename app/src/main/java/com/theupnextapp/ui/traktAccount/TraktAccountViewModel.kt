@@ -260,6 +260,9 @@ class TraktAccountViewModel
         private val _isCreatingCustomList = MutableStateFlow(false)
         val isCreatingCustomList: StateFlow<Boolean> = _isCreatingCustomList.asStateFlow()
 
+        private val _isDeletingCustomList = MutableStateFlow(false)
+        val isDeletingCustomList: StateFlow<Boolean> = _isDeletingCustomList.asStateFlow()
+
         private val _customListFeedback = MutableStateFlow<String?>(null)
         val customListFeedback: StateFlow<String?> = _customListFeedback.asStateFlow()
 
@@ -294,6 +297,28 @@ class TraktAccountViewModel
                         _customListFeedback.value = error.message ?: "Failed to create custom list"
                     }
                 _isCreatingCustomList.value = false
+            }
+        }
+
+        fun onDeleteCustomList(listTraktId: Int) {
+            if (_isDeletingCustomList.value) return
+            viewModelScope.launch {
+                val token = traktRepository.getTraktAccessTokenSync()?.access_token ?: traktAccessToken.firstOrNull()?.access_token
+                if (token.isNullOrEmpty()) return@launch
+
+                _isDeletingCustomList.value = true
+                if (_selectedListTraktId.value == listTraktId) {
+                    _selectedListTraktId.value = null
+                }
+                val result =
+                    traktRepository.deleteCustomList(
+                        token = token,
+                        listTraktId = listTraktId,
+                    )
+                result.onFailure { error ->
+                    _customListFeedback.value = error.message ?: "Failed to delete custom list"
+                }
+                _isDeletingCustomList.value = false
             }
         }
 

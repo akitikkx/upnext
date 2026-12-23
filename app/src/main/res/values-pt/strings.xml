@@ -213,4 +213,10 @@
     <string name="widget_title_tonight_on_tv">Hoje na TV</string>
     <string name="widget_empty_message">Abra o Upnext para carregar suas próximas séries.</string>
     <string name="widget_refresh_content_description">Atualizar widget</string>
+    <string name="custom_lists_delete_button">Excluir lista</string>
+    <string name="custom_lists_delete_dialog_title">Excluir lista personalizada</string>
+    <string name="custom_lists_delete_dialog_message">Excluir \"%1$s\"? Isso remove permanentemente a lista da sua conta Trakt.</string>
+    <string name="custom_lists_delete_action">Excluir</string>
+    <string name="custom_lists_empty_title">%1$s está vazia</string>
+    <string name="custom_lists_empty_message">Abra qualquer série e toque em Listas para adicioná-la aqui.</string>
 </resources>

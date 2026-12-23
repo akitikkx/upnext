@@ -824,7 +824,7 @@ fun ShowDetailButtons(
 ) {
     var showRatingSheet by rememberSaveable { mutableStateOf(false) }
     val isExpanded = widthSizeClass == WindowWidthSizeClass.Expanded || widthSizeClass == WindowWidthSizeClass.Medium
-    val buttonSpacing = if (isExpanded) 12.dp else 16.dp
+    val buttonSpacing = 12.dp
 
     if (isExpanded) {
         ShowDetailButtonsExpanded(
@@ -1047,39 +1047,47 @@ private fun ShowDetailButtonsCompact(
     onManageListsClick: (() -> Unit)? = null,
     buttonSpacing: Dp,
 ) {
-    Row(
+    Column(
         modifier =
             Modifier
-                .wrapContentWidth(Alignment.Start)
-                .horizontalScroll(rememberScrollState())
+                .fillMaxWidth()
                 .padding(
                     horizontal = dimensionResource(id = R.dimen.padding_standard_double),
                     vertical = dimensionResource(id = R.dimen.padding_standard),
-                )
-                .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
-        verticalAlignment = Alignment.CenterVertically,
+                ),
+        verticalArrangement = Arrangement.spacedBy(buttonSpacing),
     ) {
-        OutlinedButton(
-            onClick = onSeasonsClick,
-            modifier = Modifier.widthIn(min = 120.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = stringResource(id = R.string.btn_show_detail_seasons))
-        }
-        if (isAuthorizedOnTrakt == true) {
-            val watchlistInteraction = remember { MutableInteractionSource() }
-            val haptic = LocalHapticFeedback.current
+            OutlinedButton(
+                onClick = onSeasonsClick,
+                modifier = Modifier.weight(1f).height(48.dp),
+            ) {
+                Text(
+                    text = stringResource(id = R.string.btn_show_detail_seasons),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isAuthorizedOnTrakt == true) {
+                val watchlistInteraction = remember { MutableInteractionSource() }
+                val haptic = LocalHapticFeedback.current
 
-            if (isLoading) {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            } else {
-                if (isWatchlist == true) {
+                if (isLoading) {
+                    Box(
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                } else if (isWatchlist == true) {
                     OutlinedButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1088,8 +1096,8 @@ private fun ShowDetailButtonsCompact(
                         interactionSource = watchlistInteraction,
                         modifier =
                             Modifier
-                                .widthIn(min = 120.dp)
-                                .fillMaxHeight()
+                                .weight(1f)
+                                .height(48.dp)
                                 .bounceScale(watchlistInteraction),
                     ) {
                         Icon(
@@ -1101,6 +1109,7 @@ private fun ShowDetailButtonsCompact(
                         Text(
                             text = stringResource(id = R.string.btn_show_detail_remove_from_favorites),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 } else {
@@ -1112,8 +1121,8 @@ private fun ShowDetailButtonsCompact(
                         interactionSource = watchlistInteraction,
                         modifier =
                             Modifier
-                                .widthIn(min = 120.dp)
-                                .fillMaxHeight()
+                                .weight(1f)
+                                .height(48.dp)
                                 .bounceScale(watchlistInteraction),
                     ) {
                         Icon(
@@ -1125,70 +1134,89 @@ private fun ShowDetailButtonsCompact(
                         Text(
                             text = stringResource(id = R.string.btn_show_detail_add_to_favorites),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
+        }
 
-            // Rate button
-            if (isRating) {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                    )
+        if (isAuthorizedOnTrakt == true) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isRating) {
+                    Box(
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onRateClick,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("rate_show_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = RatingStarColor,
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text =
+                                if (userRating != null) {
+                                    "$userRating★"
+                                } else {
+                                    stringResource(id = R.string.show_detail_rating_heading)
+                                },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            } else {
-                OutlinedButton(
-                    onClick = onRateClick,
-                    modifier =
-                        Modifier
-                            .widthIn(min = 120.dp)
-                            .fillMaxHeight()
-                            .testTag("rate_show_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = RatingStarColor,
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = if (userRating != null) "$userRating★" else stringResource(id = R.string.show_detail_rating_heading),
-                    )
-                }
-            }
 
-            if (onManageListsClick != null) {
-                OutlinedButton(
-                    onClick = onManageListsClick,
-                    modifier =
-                        Modifier
-                            .widthIn(min = 120.dp)
-                            .fillMaxHeight()
-                            .testTag("manage_custom_lists_button"),
-                ) {
-                    Icon(
-                        imageVector =
-                            if (customListCount > 0) {
-                                Icons.AutoMirrored.Filled.PlaylistAddCheck
-                            } else {
-                                Icons.AutoMirrored.Filled.PlaylistAdd
-                            },
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text =
-                            if (customListCount > 0) {
-                                stringResource(id = R.string.custom_lists_button_count, customListCount)
-                            } else {
-                                stringResource(id = R.string.custom_lists_button)
-                            },
-                        maxLines = 1,
-                    )
+                if (onManageListsClick != null) {
+                    OutlinedButton(
+                        onClick = onManageListsClick,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("manage_custom_lists_button"),
+                    ) {
+                        Icon(
+                            imageVector =
+                                if (customListCount > 0) {
+                                    Icons.AutoMirrored.Filled.PlaylistAddCheck
+                                } else {
+                                    Icons.AutoMirrored.Filled.PlaylistAdd
+                                },
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text =
+                                if (customListCount > 0) {
+                                    stringResource(id = R.string.custom_lists_button_count, customListCount)
+                                } else {
+                                    stringResource(id = R.string.custom_lists_button)
+                                },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

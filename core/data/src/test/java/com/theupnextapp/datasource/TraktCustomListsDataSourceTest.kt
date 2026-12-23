@@ -210,8 +210,10 @@ class TraktCustomListsDataSourceTest {
                         val req = chain.request()
                         val key = "${req.method} ${req.url.encodedPath}"
                         recordedMethodsAndPaths.add(key)
+                        val statusCode = if (req.method == "DELETE") 204 else 200
                         val bodyJson =
                             when {
+                                req.method == "DELETE" -> ""
                                 req.url.encodedPath.endsWith("/items/remove") ->
                                     """{"deleted":{"shows":1},"not_found":{"shows":[]}}"""
                                 req.url.encodedPath.endsWith("/items") ->
@@ -222,8 +224,8 @@ class TraktCustomListsDataSourceTest {
                         Response.Builder()
                             .request(req)
                             .protocol(Protocol.HTTP_1_1)
-                            .code(200)
-                            .message("OK")
+                            .code(statusCode)
+                            .message(if (statusCode == 204) "No Content" else "OK")
                             .body(bodyJson.toResponseBody("application/json".toMediaType()))
                             .build()
                     }
@@ -264,15 +266,23 @@ class TraktCustomListsDataSourceTest {
                             shows = listOf(NetworkTraktRemoveShowFromListRequestShow(NetworkTraktRemoveShowFromListRequestShowIds(trakt = 42))),
                         ),
                 ).await()
+            val deleted =
+                realService.deleteCustomListAsync(
+                    token = "Bearer abc",
+                    userSlug = "me",
+                    traktId = "9001",
+                ).await()
 
             assertEquals(9001, created.ids?.trakt)
             assertEquals(1, added.added.shows)
             assertEquals(1, removed.deleted.shows)
+            assertEquals(204, deleted.code())
             assertEquals(
                 listOf(
                     "POST /users/me/lists",
                     "POST /users/me/lists/9001/items",
                     "POST /users/me/lists/9001/items/remove",
+                    "DELETE /users/me/lists/9001",
                 ),
                 recordedMethodsAndPaths,
             )

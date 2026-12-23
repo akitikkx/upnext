@@ -213,4 +213,10 @@
     <string name="widget_title_tonight_on_tv">आज रात टीवी पर</string>
     <string name="widget_empty_message">अपने आगामी शो लोड करने के लिए Upnext खोलें।</string>
     <string name="widget_refresh_content_description">विजेट रीफ़्रेश करें</string>
+    <string name="custom_lists_delete_button">लिस्ट हटाएं</string>
+    <string name="custom_lists_delete_dialog_title">कस्टम लिस्ट हटाएं</string>
+    <string name="custom_lists_delete_dialog_message">\"%1$s\" हटाएं? यह लिस्ट आपके Trakt खाते से स्थायी रूप से हट जाएगी।</string>
+    <string name="custom_lists_delete_action">हटाएं</string>
+    <string name="custom_lists_empty_title">%1$s खाली है</string>
+    <string name="custom_lists_empty_message">किसी भी शो को खोलें और यहां जोड़ने के लिए लिस्ट पर टैप करें।</string>
 </resources>

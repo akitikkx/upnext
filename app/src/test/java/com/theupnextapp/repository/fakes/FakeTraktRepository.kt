@@ -453,8 +453,10 @@ class FakeTraktRepository : TraktRepository {
     var createCustomListResult: Result<TraktUserList> = Result.success(TraktUserList(traktId = 999, name = "New List"))
     var addShowToCustomListResult: Result<Unit> = Result.success(Unit)
     var removeShowFromCustomListResult: Result<Unit> = Result.success(Unit)
+    var deleteCustomListResult: Result<Unit> = Result.success(Unit)
     val addedCustomListCalls = mutableListOf<Pair<Int, Int>>()
     val removedCustomListCalls = mutableListOf<Pair<Int, Int>>()
+    val deletedCustomListCalls = mutableListOf<Int>()
 
     override fun getCustomListIdsForShow(showTraktId: Int): Flow<Set<Int>> =
         customListIdsForShowMap.getOrPut(showTraktId) { MutableStateFlow(emptySet()) }
@@ -473,6 +475,17 @@ class FakeTraktRepository : TraktRepository {
             _traktUserCustomLists.value = _traktUserCustomLists.value + created
         }
         return createCustomListResult
+    }
+
+    override suspend fun deleteCustomList(
+        token: String,
+        listTraktId: Int,
+    ): Result<Unit> {
+        deletedCustomListCalls.add(listTraktId)
+        if (deleteCustomListResult.isSuccess) {
+            _traktUserCustomLists.value = _traktUserCustomLists.value.filterNot { it.traktId == listTraktId }
+        }
+        return deleteCustomListResult
     }
 
     override suspend fun addShowToCustomList(

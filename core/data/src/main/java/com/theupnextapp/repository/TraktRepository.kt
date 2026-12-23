@@ -170,6 +170,10 @@ interface TraktRepository : TrackingProvider {
         description: String? = null,
         privacy: String = "private",
     ): Result<TraktUserList>
+    suspend fun deleteCustomList(
+        token: String,
+        listTraktId: Int,
+    ): Result<Unit>
     suspend fun addShowToCustomList(
         token: String,
         listTraktId: Int,

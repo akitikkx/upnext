@@ -36,6 +36,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.theupnextapp.core.designsystem.ui.theme.UpnextTheme
 import com.theupnextapp.domain.Theme
 import com.theupnextapp.domain.TraktAuthState
+import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.ui.components.CreateCustomListDialog
 import com.theupnextapp.ui.showDetail.ShowDetailButtons
 import org.junit.Assert.assertEquals
@@ -134,5 +135,71 @@ class CustomListManagementDeviceTest {
 
         assertEquals("Cozy Mysteries", submittedName)
         assertEquals("public", submittedPrivacy)
+    }
+
+    @Test
+    fun showDetailButtonsCompact_showsAllActionButtonsWithoutHorizontalScrolling() {
+        var manageListsClicked = false
+
+        composeRule.setContent {
+            UpnextTheme(themeState = Theme.DARK) {
+                ShowDetailButtons(
+                    isAuthorizedOnTrakt = true,
+                    isWatchlist = false,
+                    isLoading = false,
+                    customListCount = 1,
+                    onSeasonsClick = {},
+                    onWatchlistClick = {},
+                    onManageListsClick = { manageListsClicked = true },
+                    widthSizeClass = WindowWidthSizeClass.Compact,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("rate_show_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("manage_custom_lists_button").assertIsDisplayed().performClick()
+        assertTrue(manageListsClicked)
+    }
+
+    @OptIn(
+        ExperimentalMaterial3Api::class,
+        ExperimentalMaterial3WindowSizeClassApi::class,
+        ExperimentalFoundationApi::class,
+    )
+    @Test
+    fun accountContent_emptyCustomList_displaysDeleteActions() {
+        var deletedList: TraktUserList? = null
+        val emptyList = TraktUserList(traktId = 99, name = "Weekend Binge", itemCount = 0)
+
+        composeRule.setContent {
+            UpnextTheme(themeState = Theme.DARK) {
+                AccountContent(
+                    traktAuthState = TraktAuthState.LoggedIn,
+                    watchlistShowsList = emptyList(),
+                    isWatchlistShowsEmpty = true,
+                    isLoadingConnection = false,
+                    isLoadingWatchlists = false,
+                    isDisconnecting = false,
+                    watchlistSearchQuery = "",
+                    watchlistSortOption = WatchlistSortOption.ADDED,
+                    watchlistLazyListState = rememberLazyListState(),
+                    userCustomLists = listOf(emptyList),
+                    selectedListTraktId = 99,
+                    onCreateCustomListClick = {},
+                    onDeleteCustomListClick = { deletedList = it },
+                    onSearchQueryChange = {},
+                    onSortOptionChange = {},
+                    onRefreshWatchlist = {},
+                    onConnectToTraktClick = {},
+                    onWatchlistClick = {},
+                    onRemoveItem = {},
+                    onLogoutClick = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("delete_custom_list_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("empty_custom_list_delete_button").assertIsDisplayed().performClick()
+        assertEquals(emptyList, deletedList)
     }
 }

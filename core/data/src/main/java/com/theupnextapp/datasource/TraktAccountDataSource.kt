@@ -822,6 +822,39 @@ constructor(
         }
     }
 
+    suspend fun deleteCustomList(
+        token: String,
+        listTraktId: Int,
+    ): Result<Unit> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            try {
+                val bearerToken = formatBearerToken(token)
+                val response =
+                    traktService.deleteCustomListAsync(
+                        token = bearerToken,
+                        userSlug = "me",
+                        traktId = listTraktId.toString(),
+                    ).await()
+                if (response.isSuccessful || response.code() == HTTP_NOT_FOUND) {
+                    Result.success(Unit)
+                } else {
+                    val errorBody = response.errorBody()?.stringSuspending()
+                    val userMessage = parseTraktApiError(errorBody, "Failed to delete custom list.", moshi)
+                    Result.failure(Exception(userMessage))
+                }
+            } catch (e: HttpException) {
+                val errorBody = e.response()?.errorBody()?.stringSuspending()
+                val userMessage = parseTraktApiError(errorBody, "Failed to delete custom list.", moshi)
+                logTraktException("HTTP error deleting custom list $listTraktId: $userMessage", e)
+                Result.failure(Exception(userMessage, e))
+            } catch (e: Exception) {
+                logTraktException("Error deleting custom list $listTraktId", e)
+                Result.failure(e)
+            }
+        }
+    }
+
     suspend fun addShowToCustomList(
         token: String,
         listTraktId: Int,
@@ -935,6 +968,7 @@ constructor(
         private const val MAX_CONCURRENT_TVMAZE_REQUESTS = 3
         private const val MAX_CONCURRENT_PROGRESS_REQUESTS = 3
         private const val WATCHLIST_IMAGE_REQUEST_SPACING_MS = 200L
+        private const val HTTP_NOT_FOUND = 404
         private const val HTTP_CONFLICT = 409
     }
 }

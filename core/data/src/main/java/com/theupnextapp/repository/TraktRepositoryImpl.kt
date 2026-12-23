@@ -478,6 +478,28 @@ class TraktRepositoryImpl(
         }
     }
 
+    override suspend fun deleteCustomList(
+        token: String,
+        listTraktId: Int,
+    ): Result<Unit> {
+        if (token.isEmpty()) return Result.failure(IllegalArgumentException("Token is empty"))
+        return withContext(Dispatchers.IO) {
+            val existingList = traktDao.getCustomListByTraktId(listTraktId)
+            val existingItems = traktDao.getCustomListItemsRaw(listTraktId)
+            traktDao.clearCustomListItems(listTraktId)
+            traktDao.deleteCustomList(listTraktId)
+
+            val result = traktAccountDataSource.deleteCustomList(token, listTraktId)
+            if (result.isFailure) {
+                existingList?.let { traktDao.insertCustomList(it) }
+                if (existingItems.isNotEmpty()) {
+                    traktDao.insertCustomListItems(existingItems)
+                }
+            }
+            result
+        }
+    }
+
     override suspend fun addShowToCustomList(
         token: String,
         listTraktId: Int,
