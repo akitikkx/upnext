@@ -98,6 +98,7 @@ import com.theupnextapp.domain.TraktUserList
 import com.theupnextapp.domain.TraktUserListItem
 import com.theupnextapp.navigation.Destinations
 import com.theupnextapp.ui.components.CreateCustomListDialog
+import com.theupnextapp.ui.components.DeleteCustomListDialog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 
@@ -139,8 +140,10 @@ fun TraktAccountScreen(
     val selectedListTraktId by viewModel.selectedListTraktId.collectAsStateWithLifecycle()
     val isPullRefreshing by viewModel.isPullRefreshing.collectAsStateWithLifecycle()
     val isCreatingCustomList by viewModel.isCreatingCustomList.collectAsStateWithLifecycle()
+    val isDeletingCustomList by viewModel.isDeletingCustomList.collectAsStateWithLifecycle()
     val customListFeedback by viewModel.customListFeedback.collectAsStateWithLifecycle()
     var showCreateListDialog by rememberSaveable { mutableStateOf(false) }
+    var listPendingDelete by remember { mutableStateOf<TraktUserList?>(null) }
 
     val onRefreshWatchlist = {
         viewModel.onRefreshWatchlist()
@@ -174,55 +177,16 @@ fun TraktAccountScreen(
         }
     }
 
-    // Show connection error snackbar
-    LaunchedEffect(uiState.connectionError) {
-        uiState.connectionError?.let { error ->
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    message = error,
-                    duration = SnackbarDuration.Long,
-                )
-            }
-            viewModel.clearConnectionError()
-        }
-    }
-
-    // Show disconnection error snackbar
-    LaunchedEffect(uiState.disconnectionError) {
-        uiState.disconnectionError?.let { error ->
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    message = error,
-                    duration = SnackbarDuration.Long,
-                )
-            }
-            viewModel.clearDisconnectionError()
-        }
-    }
-
-    // Show watchlist shows error snackbar
-    LaunchedEffect(watchlistShowsError) {
-        watchlistShowsError?.let { error ->
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    message = "Error loading watchlists: $error",
-                    duration = SnackbarDuration.Long,
-                )
-            }
-        }
-    }
-
-    LaunchedEffect(customListFeedback) {
-        customListFeedback?.let { message ->
-            scope.launch {
-                snackbarHostState.showSnackbar(
-                    message = message,
-                    duration = SnackbarDuration.Short,
-                )
-            }
-            viewModel.clearCustomListFeedback()
-        }
-    }
+    TraktAccountSnackbarEffects(
+        connectionError = uiState.connectionError,
+        disconnectionError = uiState.disconnectionError,
+        watchlistShowsError = watchlistShowsError,
+        customListFeedback = customListFeedback,
+        snackbarHostState = snackbarHostState,
+        onClearConnectionError = viewModel::clearConnectionError,
+        onClearDisconnectionError = viewModel::clearDisconnectionError,
+        onClearCustomListFeedback = viewModel::clearCustomListFeedback,
+    )
 
     Scaffold(
         topBar = {}, // Empty TopAppBar as MainScreen handles the title
@@ -252,6 +216,7 @@ fun TraktAccountScreen(
                 selectedListTraktId = selectedListTraktId,
                 onSelectList = viewModel::onSelectList,
                 onCreateCustomListClick = { showCreateListDialog = true },
+                onDeleteCustomListClick = { listPendingDelete = it },
                 onStatusFilterChange = viewModel::onStatusFilterChange,
                 onRefreshWatchlist = onRefreshWatchlist,
                 contentPadding = contentPadding,
@@ -283,28 +248,110 @@ fun TraktAccountScreen(
                 onLogoutClick = { viewModel.onDisconnectFromTraktClick() },
             )
 
-            if (uiState.confirmDisconnectFromTrakt) {
-                DisconnectTraktDialog(
-                    onDismissed = { viewModel.onDisconnectFromTraktRefused() },
-                    onConfirmed = { viewModel.onDisconnectConfirm() },
-                )
-            }
-
-            if (showCreateListDialog) {
-                CreateCustomListDialog(
-                    isCreating = isCreatingCustomList,
-                    onDismiss = { showCreateListDialog = false },
-                    onCreate = { name, description, privacy ->
-                        showCreateListDialog = false
-                        viewModel.onCreateCustomList(
-                            name = name,
-                            description = description,
-                            privacy = privacy,
-                        )
-                    },
-                )
-            }
+            TraktAccountDialogs(
+                confirmDisconnectFromTrakt = uiState.confirmDisconnectFromTrakt,
+                onDisconnectDismissed = { viewModel.onDisconnectFromTraktRefused() },
+                onDisconnectConfirmed = { viewModel.onDisconnectConfirm() },
+                showCreateListDialog = showCreateListDialog,
+                isCreatingCustomList = isCreatingCustomList,
+                onDismissCreateList = { showCreateListDialog = false },
+                onCreateCustomList = { name, description, privacy ->
+                    showCreateListDialog = false
+                    viewModel.onCreateCustomList(
+                        name = name,
+                        description = description,
+                        privacy = privacy,
+                    )
+                },
+                listPendingDelete = listPendingDelete,
+                isDeletingCustomList = isDeletingCustomList,
+                onDismissDeleteList = { listPendingDelete = null },
+                onConfirmDeleteList = { traktId ->
+                    viewModel.onDeleteCustomList(traktId)
+                    listPendingDelete = null
+                },
+            )
         }
+    }
+}
+
+@Composable
+private fun TraktAccountSnackbarEffects(
+    connectionError: String?,
+    disconnectionError: String?,
+    watchlistShowsError: String?,
+    customListFeedback: String?,
+    snackbarHostState: SnackbarHostState,
+    onClearConnectionError: () -> Unit,
+    onClearDisconnectionError: () -> Unit,
+    onClearCustomListFeedback: () -> Unit,
+) {
+    LaunchedEffect(connectionError) {
+        connectionError?.let { error ->
+            snackbarHostState.showSnackbar(message = error, duration = SnackbarDuration.Long)
+            onClearConnectionError()
+        }
+    }
+    LaunchedEffect(disconnectionError) {
+        disconnectionError?.let { error ->
+            snackbarHostState.showSnackbar(message = error, duration = SnackbarDuration.Long)
+            onClearDisconnectionError()
+        }
+    }
+    LaunchedEffect(watchlistShowsError) {
+        watchlistShowsError?.let { error ->
+            snackbarHostState.showSnackbar(
+                message = "Error loading watchlists: $error",
+                duration = SnackbarDuration.Long,
+            )
+        }
+    }
+    LaunchedEffect(customListFeedback) {
+        customListFeedback?.let { message ->
+            snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
+            onClearCustomListFeedback()
+        }
+    }
+}
+
+@Composable
+private fun TraktAccountDialogs(
+    confirmDisconnectFromTrakt: Boolean,
+    onDisconnectDismissed: () -> Unit,
+    onDisconnectConfirmed: () -> Unit,
+    showCreateListDialog: Boolean,
+    isCreatingCustomList: Boolean,
+    onDismissCreateList: () -> Unit,
+    onCreateCustomList: (name: String, description: String?, privacy: String) -> Unit,
+    listPendingDelete: TraktUserList?,
+    isDeletingCustomList: Boolean,
+    onDismissDeleteList: () -> Unit,
+    onConfirmDeleteList: (Int) -> Unit,
+) {
+    if (confirmDisconnectFromTrakt) {
+        DisconnectTraktDialog(
+            onDismissed = onDisconnectDismissed,
+            onConfirmed = onDisconnectConfirmed,
+        )
+    }
+
+    if (showCreateListDialog) {
+        CreateCustomListDialog(
+            isCreating = isCreatingCustomList,
+            onDismiss = onDismissCreateList,
+            onCreate = onCreateCustomList,
+        )
+    }
+
+    listPendingDelete?.let { listToDelete ->
+        DeleteCustomListDialog(
+            listName = listToDelete.name,
+            isDeleting = isDeletingCustomList,
+            onDismiss = onDismissDeleteList,
+            onConfirmDelete = {
+                listToDelete.traktId?.let(onConfirmDeleteList)
+            },
+        )
     }
 }
 
@@ -332,6 +379,7 @@ internal fun AccountContent(
     selectedListTraktId: Int? = null,
     onSelectList: (Int?) -> Unit = {},
     onCreateCustomListClick: (() -> Unit)? = null,
+    onDeleteCustomListClick: ((TraktUserList) -> Unit)? = null,
     onStatusFilterChange: (String?) -> Unit = {},
     onRefreshWatchlist: () -> Unit,
     onConnectToTraktClick: () -> Unit,
@@ -406,6 +454,7 @@ internal fun AccountContent(
                                 selectedListTraktId = selectedListTraktId,
                                 onSelectList = onSelectList,
                                 onCreateCustomListClick = onCreateCustomListClick,
+                                onDeleteCustomListClick = onDeleteCustomListClick,
                                 isLoading = isLoadingWatchlists,
                                 isPullRefreshing = isPullRefreshing,
                                 onStatusFilterChange = onStatusFilterChange,

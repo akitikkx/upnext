@@ -51,10 +51,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ImageNotSupported
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -65,6 +67,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -127,6 +130,7 @@ fun WatchlistListContent(
     selectedListTraktId: Int? = null,
     onSelectList: (Int?) -> Unit = {},
     onCreateCustomListClick: (() -> Unit)? = null,
+    onDeleteCustomListClick: ((TraktUserList) -> Unit)? = null,
     isLoading: Boolean = false,
     isPullRefreshing: Boolean = false,
     onStatusFilterChange: (String?) -> Unit = {},
@@ -168,6 +172,7 @@ fun WatchlistListContent(
                     selectedListTraktId = selectedListTraktId,
                     onSelectList = onSelectList,
                     onCreateCustomListClick = onCreateCustomListClick,
+                    onDeleteCustomListClick = onDeleteCustomListClick,
                     watchlistItemsSize = watchlistItems.size,
                     totalWatchlistCount = totalWatchlistCount,
                     watchlistSearchQuery = watchlistSearchQuery,
@@ -185,7 +190,15 @@ fun WatchlistListContent(
                     if (isLoading && !isPullRefreshing) {
                         ShimmerSeasonEpisodes(modifier = Modifier.padding(top = 32.dp))
                     } else {
-                        EmptyWatchlistContent()
+                        val selectedCustomList = userCustomLists.find { it.traktId == selectedListTraktId }
+                        if (selectedCustomList != null) {
+                            EmptyCustomListContent(
+                                customList = selectedCustomList,
+                                onDeleteClick = onDeleteCustomListClick?.let { callback -> { callback(selectedCustomList) } },
+                            )
+                        } else {
+                            EmptyWatchlistContent()
+                        }
                     }
                 }
             } else {
@@ -296,6 +309,54 @@ fun WatchlistListContent(
     }
 }
 
+@Composable
+private fun EmptyCustomListContent(
+    customList: TraktUserList,
+    onDeleteClick: (() -> Unit)?,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 32.dp)
+                .testTag("empty_custom_list_state"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(id = R.string.custom_lists_empty_title, customList.name),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(id = R.string.custom_lists_empty_message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (onDeleteClick != null) {
+            OutlinedButton(
+                onClick = onDeleteClick,
+                colors =
+                    ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                modifier =
+                    Modifier
+                        .height(48.dp)
+                        .testTag("empty_custom_list_delete_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = stringResource(id = R.string.custom_lists_delete_button))
+            }
+        }
+    }
+}
+
 @Suppress("LongMethod")
 @Composable
 private fun WatchlistHeaderControls(
@@ -303,6 +364,7 @@ private fun WatchlistHeaderControls(
     selectedListTraktId: Int?,
     onSelectList: (Int?) -> Unit,
     onCreateCustomListClick: (() -> Unit)?,
+    onDeleteCustomListClick: ((TraktUserList) -> Unit)?,
     watchlistItemsSize: Int,
     totalWatchlistCount: Int,
     watchlistSearchQuery: String,
@@ -396,6 +458,18 @@ private fun WatchlistHeaderControls(
                     },
             )
             Row(modifier = Modifier.padding(end = 16.dp)) {
+                if (currentCustomList != null && onDeleteCustomListClick != null) {
+                    IconButton(
+                        onClick = { onDeleteCustomListClick(currentCustomList) },
+                        modifier = Modifier.testTag("delete_custom_list_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = stringResource(id = R.string.custom_lists_delete_button),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
                 IconButton(onClick = { isSearchVisible = !isSearchVisible }) {
                     Icon(
                         imageVector = Icons.Default.Search,

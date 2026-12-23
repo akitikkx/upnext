@@ -211,7 +211,7 @@ class UpnextWidgetDataProvider(
     }
 
     companion object {
-        const val MAX_WIDGET_ITEMS = 5
+        const val MAX_WIDGET_ITEMS = 15
         private const val UPCOMING_SCHEDULE_DAYS = 14
         private val AIR_DATE_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())

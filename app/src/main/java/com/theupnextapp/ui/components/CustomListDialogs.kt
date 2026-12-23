@@ -320,3 +320,52 @@ fun ManageCustomListsBottomSheet(
         )
     }
 }
+
+@Composable
+fun DeleteCustomListDialog(
+    listName: String,
+    isDeleting: Boolean,
+    onDismiss: () -> Unit,
+    onConfirmDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isDeleting) onDismiss() },
+        title = {
+            Text(text = stringResource(id = R.string.custom_lists_delete_dialog_title))
+        },
+        text = {
+            Text(
+                text = stringResource(id = R.string.custom_lists_delete_dialog_message, listName),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirmDelete,
+                enabled = !isDeleting,
+                modifier = Modifier.testTag("delete_custom_list_confirm_button"),
+            ) {
+                if (isDeleting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(id = R.string.custom_lists_delete_action),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isDeleting,
+            ) {
+                Text(text = stringResource(id = R.string.custom_lists_cancel_action))
+            }
+        },
+    )
+}

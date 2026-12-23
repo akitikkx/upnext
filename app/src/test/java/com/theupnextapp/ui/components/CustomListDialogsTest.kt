@@ -35,6 +35,7 @@ import com.theupnextapp.core.designsystem.ui.theme.UpnextTheme
 import com.theupnextapp.domain.Theme
 import com.theupnextapp.domain.TraktUserList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,5 +107,25 @@ class CustomListDialogsTest {
         composeRule.onNodeWithTag("custom_list_row_20").performClick()
 
         assertEquals(20, toggledListId)
+    }
+
+    @Test
+    fun deleteCustomListDialog_displaysListNameAndConfirmsDelete() {
+        var confirmed = false
+
+        composeRule.setContent {
+            UpnextTheme(themeState = Theme.DARK) {
+                DeleteCustomListDialog(
+                    listName = "Sci-Fi Hits",
+                    isDeleting = false,
+                    onDismiss = {},
+                    onConfirmDelete = { confirmed = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Delete Custom List").assertIsDisplayed()
+        composeRule.onNodeWithTag("delete_custom_list_confirm_button").assertIsEnabled().performClick()
+        assertTrue(confirmed)
     }
 }

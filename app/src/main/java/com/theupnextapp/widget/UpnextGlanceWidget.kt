@@ -37,7 +37,6 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -46,6 +45,8 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -127,9 +128,6 @@ class UpnextGlanceWidget : GlanceAppWidget() {
     companion object {
         private val COMPACT_SIZE = DpSize(180.dp, 110.dp)
         private val EXPANDED_SIZE = DpSize(280.dp, 220.dp)
-        internal val EXPANDED_HEIGHT_THRESHOLD = 180.dp
-        internal const val COMPACT_MAX_ROWS = 3
-        internal const val EXPANDED_MAX_ROWS = 5
     }
 }
 
@@ -145,14 +143,6 @@ internal fun UpnextWidgetContent(
     state: UpnextWidgetState,
     strings: WidgetStrings,
 ) {
-    val size = LocalSize.current
-    val maxRows =
-        if (size.height >= UpnextGlanceWidget.EXPANDED_HEIGHT_THRESHOLD) {
-            UpnextGlanceWidget.EXPANDED_MAX_ROWS
-        } else {
-            UpnextGlanceWidget.COMPACT_MAX_ROWS
-        }
-    val visibleItems = state.items.take(maxRows)
     val headerTitle =
         when (state.mode) {
             UpnextWidgetMode.TRAKT_UP_NEXT -> strings.titleUpNext
@@ -165,31 +155,37 @@ internal fun UpnextWidgetContent(
                 .fillMaxSize()
                 .background(GlanceTheme.colors.widgetBackground)
                 .cornerRadius(16.dp)
-                .padding(12.dp)
-                .clickable(actionStartActivity<MainActivity>()),
+                .padding(12.dp),
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_baseline_queue_play_next_24),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
-                modifier = GlanceModifier.size(20.dp),
-            )
-            Spacer(modifier = GlanceModifier.width(8.dp))
-            Text(
-                text = headerTitle,
-                maxLines = 1,
-                style =
-                    TextStyle(
-                        color = GlanceTheme.colors.onSurface,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                modifier = GlanceModifier.defaultWeight(),
-            )
+            Row(
+                modifier =
+                    GlanceModifier
+                        .defaultWeight()
+                        .clickable(actionStartActivity<MainActivity>()),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_baseline_queue_play_next_24),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                    modifier = GlanceModifier.size(20.dp),
+                )
+                Spacer(modifier = GlanceModifier.width(8.dp))
+                Text(
+                    text = headerTitle,
+                    maxLines = 1,
+                    style =
+                        TextStyle(
+                            color = GlanceTheme.colors.onSurface,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                )
+            }
             Box(
                 modifier =
                     GlanceModifier
@@ -209,9 +205,12 @@ internal fun UpnextWidgetContent(
 
         Spacer(modifier = GlanceModifier.height(8.dp))
 
-        if (visibleItems.isEmpty()) {
+        if (state.items.isEmpty()) {
             Box(
-                modifier = GlanceModifier.fillMaxSize(),
+                modifier =
+                    GlanceModifier
+                        .fillMaxSize()
+                        .clickable(actionStartActivity<MainActivity>()),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -224,11 +223,13 @@ internal fun UpnextWidgetContent(
                 )
             }
         } else {
-            Column(modifier = GlanceModifier.fillMaxSize()) {
-                visibleItems.forEachIndexed { index, item ->
-                    WidgetEpisodeRow(item = item)
-                    if (index < visibleItems.lastIndex) {
-                        Spacer(modifier = GlanceModifier.height(6.dp))
+            LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+                items(
+                    items = state.items,
+                    itemId = { item -> item.id.hashCode().toLong() },
+                ) { item ->
+                    Box(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                        WidgetEpisodeRow(item = item)
                     }
                 }
             }

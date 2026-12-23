@@ -144,6 +144,13 @@ interface TraktService {
         @Body createCustomListRequest: NetworkTraktCreateCustomListRequest,
     ): Deferred<NetworkTraktCreateCustomListResponse>
 
+    @DELETE("users/{id}/lists/{list_id}")
+    fun deleteCustomListAsync(
+        @Header("Authorization") token: String,
+        @Path("id") userSlug: String,
+        @Path("list_id") traktId: String,
+    ): Deferred<Response<Unit>>
+
     @GET("users/{id}/lists/{list_id}/items/show")
     fun getCustomListItemsAsync(
         @Header("Authorization") token: String,
