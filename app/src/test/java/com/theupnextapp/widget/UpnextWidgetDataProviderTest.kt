@@ -23,6 +23,7 @@ package com.theupnextapp.widget
 
 import com.theupnextapp.domain.ScheduleShow
 import com.theupnextapp.domain.TraktAccessToken
+import com.theupnextapp.domain.TraktUserListItem
 import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleEpisode
 import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleEpisodeIds
 import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleResponse
@@ -35,6 +36,7 @@ import com.theupnextapp.network.models.trakt.NetworkTraktWatchedShowIds
 import com.theupnextapp.network.models.trakt.NetworkTraktWatchedShowInfo
 import com.theupnextapp.repository.TraktRepository
 import com.theupnextapp.repository.fakes.FakeDashboardRepository
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -172,20 +174,60 @@ class UpnextWidgetDataProviderTest {
         }
 
     @Test
-    fun loadWidgetState_whenTraktOffline_fallsBackGracefullyToTonightOnTv() =
+    fun loadWidgetState_whenTraktOfflineOrHiatus_usesCachedWatchlistInsteadOfGenericTv() =
         runTest {
             whenever(traktRepository.getTraktAccessTokenSync()).thenReturn(validToken())
             whenever(traktRepository.getTraktMySchedule(any(), any(), any()))
                 .thenReturn(Result.failure(IOException("Offline")))
             whenever(traktRepository.getTraktPlaybackProgress(any()))
                 .thenReturn(Result.failure(IOException("Offline")))
+            whenever(traktRepository.traktWatchlistShows).thenReturn(
+                flowOf(
+                    listOf(
+                        TraktUserListItem(
+                            id = 1,
+                            traktID = 500,
+                            title = "Foundation",
+                            year = "2021",
+                            network = "Apple TV+",
+                            status = "Returning Series",
+                            imdbID = "tt0804484",
+                            mediumImageUrl = null,
+                            originalImageUrl = null,
+                            slug = "foundation",
+                            tmdbID = null,
+                            tvdbID = null,
+                            tvMazeID = null,
+                            rating = 8.0,
+                        ),
+                    ),
+                ),
+            )
             dashboardRepository.setTodayShows(listOf(sampleScheduleShow(id = 9, name = "Silo")))
 
             val state = provider.loadWidgetState()
 
-            assertEquals(UpnextWidgetMode.TONIGHT_ON_TV, state.mode)
+            assertEquals(UpnextWidgetMode.TRAKT_WATCHLIST, state.mode)
             assertEquals(1, state.items.size)
-            assertEquals("Silo", state.items.first().showTitle)
+            assertEquals("Foundation", state.items.first().showTitle)
+            assertEquals("Apple TV+ · Returning Series · 2021", state.items.first().subtitle)
+        }
+
+    @Test
+    fun loadWidgetState_whenTraktUserHasNoItemsAnywhere_staysPersonalizedEmptyState() =
+        runTest {
+            whenever(traktRepository.getTraktAccessTokenSync()).thenReturn(validToken())
+            whenever(traktRepository.getTraktMySchedule(any(), any(), any()))
+                .thenReturn(Result.success(NetworkTraktMyScheduleResponse()))
+            whenever(traktRepository.getTraktPlaybackProgress(any()))
+                .thenReturn(Result.success(emptyList()))
+            whenever(traktRepository.traktWatchlistShows).thenReturn(flowOf(emptyList()))
+            dashboardRepository.setTodayShows(listOf(sampleScheduleShow(id = 9, name = "Monday Night Football")))
+
+            val state = provider.loadWidgetState()
+
+            assertEquals(UpnextWidgetMode.TRAKT_UP_NEXT, state.mode)
+            assertTrue(state.items.isEmpty())
         }
 
     @Test
