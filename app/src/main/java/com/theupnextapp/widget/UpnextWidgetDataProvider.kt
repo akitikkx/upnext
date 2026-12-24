@@ -22,6 +22,7 @@
 package com.theupnextapp.widget
 
 import com.theupnextapp.domain.ScheduleShow
+import com.theupnextapp.domain.TraktUserListItem
 import com.theupnextapp.domain.isTraktAccessTokenValid
 import com.theupnextapp.network.models.trakt.NetworkTraktMyScheduleResponseItem
 import com.theupnextapp.network.models.trakt.NetworkTraktPlaybackResponse
@@ -50,6 +51,7 @@ interface UpnextWidgetEntryPoint {
 
 enum class UpnextWidgetMode {
     TRAKT_UP_NEXT,
+    TRAKT_WATCHLIST,
     TONIGHT_ON_TV,
 }
 
@@ -81,6 +83,26 @@ class UpnextWidgetDataProvider(
                         items = traktItems,
                     )
                 }
+
+                val watchlistShows =
+                    runCatching { traktRepository.traktWatchlistShows.firstOrNull().orEmpty() }
+                        .getOrDefault(emptyList())
+                val watchlistItems =
+                    watchlistShows
+                        .mapNotNull { it.toWidgetItem() }
+                        .distinctBy { it.id }
+                        .take(maxItems)
+                if (watchlistItems.isNotEmpty()) {
+                    return@withContext UpnextWidgetState(
+                        mode = UpnextWidgetMode.TRAKT_WATCHLIST,
+                        items = watchlistItems,
+                    )
+                }
+
+                return@withContext UpnextWidgetState(
+                    mode = UpnextWidgetMode.TRAKT_UP_NEXT,
+                    items = emptyList(),
+                )
             }
 
             val todayShows = runCatching { dashboardRepository.todayShows.firstOrNull().orEmpty() }.getOrDefault(emptyList())
@@ -180,6 +202,23 @@ class UpnextWidgetDataProvider(
         return WidgetEpisodeItem(
             id = "playback-$itemId",
             showTitle = title,
+            subtitle = subtitle,
+        )
+    }
+
+    private fun TraktUserListItem.toWidgetItem(): WidgetEpisodeItem? {
+        val showTitle = title?.trim().takeIf { !it.isNullOrEmpty() } ?: return null
+        val subtitle =
+            listOfNotNull(
+                network?.trim()?.takeIf { it.isNotEmpty() },
+                status?.trim()?.takeIf { it.isNotEmpty() },
+                year?.trim()?.takeIf { it.isNotEmpty() && it != "0" },
+            ).joinToString(separator = " · ")
+        val itemId = traktID?.toString() ?: id?.toString() ?: showTitle
+
+        return WidgetEpisodeItem(
+            id = "watchlist-$itemId",
+            showTitle = showTitle,
             subtitle = subtitle,
         )
     }

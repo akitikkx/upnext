@@ -70,8 +70,10 @@ import timber.log.Timber
 
 internal data class WidgetStrings(
     val titleUpNext: String,
+    val titleYourWatchlist: String,
     val titleTonightOnTv: String,
     val emptyMessage: String,
+    val emptyTraktMessage: String,
     val refreshContentDescription: String,
 )
 
@@ -110,8 +112,10 @@ class UpnextGlanceWidget : GlanceAppWidget() {
         val strings =
             WidgetStrings(
                 titleUpNext = context.getString(R.string.widget_title_up_next),
+                titleYourWatchlist = context.getString(R.string.widget_title_your_watchlist),
                 titleTonightOnTv = context.getString(R.string.widget_title_tonight_on_tv),
                 emptyMessage = context.getString(R.string.widget_empty_message),
+                emptyTraktMessage = context.getString(R.string.widget_empty_trakt_message),
                 refreshContentDescription = context.getString(R.string.widget_refresh_content_description),
             )
 
@@ -146,7 +150,15 @@ internal fun UpnextWidgetContent(
     val headerTitle =
         when (state.mode) {
             UpnextWidgetMode.TRAKT_UP_NEXT -> strings.titleUpNext
+            UpnextWidgetMode.TRAKT_WATCHLIST -> strings.titleYourWatchlist
             UpnextWidgetMode.TONIGHT_ON_TV -> strings.titleTonightOnTv
+        }
+    val emptyStateText =
+        when (state.mode) {
+            UpnextWidgetMode.TRAKT_UP_NEXT,
+            UpnextWidgetMode.TRAKT_WATCHLIST,
+            -> strings.emptyTraktMessage
+            UpnextWidgetMode.TONIGHT_ON_TV -> strings.emptyMessage
         }
 
     Column(
@@ -214,7 +226,7 @@ internal fun UpnextWidgetContent(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = strings.emptyMessage,
+                    text = emptyStateText,
                     style =
                         TextStyle(
                             color = GlanceTheme.colors.onSurfaceVariant,

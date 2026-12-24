@@ -210,8 +210,10 @@
     <string name="widget_name">Upnext-schema</string>
     <string name="widget_description">Bekijk je aankomende afleveringen of wat er vanavond op tv is vanaf je startscherm.</string>
     <string name="widget_title_up_next">Hierna</string>
+    <string name="widget_title_your_watchlist">Je kijklijst</string>
     <string name="widget_title_tonight_on_tv">Vanavond op tv</string>
     <string name="widget_empty_message">Open Upnext om je aankomende series te laden.</string>
+    <string name="widget_empty_trakt_message">Nog geen aankomende afleveringen. Voeg series toe aan je kijklijst om ze hier te zien.</string>
     <string name="widget_refresh_content_description">Widget vernieuwen</string>
     <string name="custom_lists_delete_button">Lijst verwijderen</string>
     <string name="custom_lists_delete_dialog_title">Aangepaste lijst verwijderen</string>

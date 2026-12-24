@@ -210,8 +210,10 @@
     <string name="widget_name">Upnext Zeitplan</string>
     <string name="widget_description">Sieh dir kommende Episoden oder das heutige TV-Programm direkt auf deinem Startbildschirm an.</string>
     <string name="widget_title_up_next">Als Nächstes</string>
+    <string name="widget_title_your_watchlist">Deine Watchlist</string>
     <string name="widget_title_tonight_on_tv">Heute Abend im TV</string>
     <string name="widget_empty_message">Öffne Upnext, um deine kommenden Serien zu laden.</string>
+    <string name="widget_empty_trakt_message">Noch keine kommenden Episoden. Füge Serien zu deiner Watchlist hinzu, um sie hier zu sehen.</string>
     <string name="widget_refresh_content_description">Widget aktualisieren</string>
     <string name="custom_lists_delete_button">Liste löschen</string>
     <string name="custom_lists_delete_dialog_title">Eigene Liste löschen</string>
